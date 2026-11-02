@@ -29,11 +29,11 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
     totalAudits > 0 ? Math.round((approvedAudits / totalAudits) * 100) : 100;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8 w-full">
       {/* 1. PR Gate Approval Rate (Mint Emerald Accent) */}
       <TiltCard
-        glowColor="rgba(16, 185, 129, 0.25)"
-        className="p-5.5 glass-panel border border-slate-200/90 dark:border-slate-800/90 shadow-[0_10px_30px_-15px_rgba(16,185,129,0.15)] relative overflow-hidden"
+        glowColor="rgba(16, 185, 129, 0.22)"
+        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-emerald-500/40 relative overflow-hidden"
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -62,8 +62,8 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 2. Avg Intent Match Score (Arctic Cyan / Seafoam Accent) */}
       <TiltCard
-        glowColor="rgba(6, 182, 212, 0.25)"
-        className="p-5.5 glass-panel border border-slate-200/90 dark:border-slate-800/90 shadow-[0_10px_30px_-15px_rgba(6,182,212,0.15)] relative overflow-hidden"
+        glowColor="rgba(6, 182, 212, 0.22)"
+        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-cyan-500/40 relative overflow-hidden"
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -105,8 +105,8 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 3. Flagged Integrity Risks (Soft Coral / Rose Accent) */}
       <TiltCard
-        glowColor="rgba(244, 63, 94, 0.25)"
-        className="p-5.5 glass-panel border border-slate-200/90 dark:border-slate-800/90 shadow-[0_10px_30px_-15px_rgba(244,63,94,0.15)] relative overflow-hidden"
+        glowColor="rgba(244, 63, 94, 0.22)"
+        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-rose-500/40 relative overflow-hidden"
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -134,8 +134,8 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 4. Total PRs Audited (Warm Amber / Tangerine Accent) */}
       <TiltCard
-        glowColor="rgba(245, 158, 11, 0.25)"
-        className="p-5.5 glass-panel border border-slate-200/90 dark:border-slate-800/90 shadow-[0_10px_30px_-15px_rgba(245,158,11,0.15)] relative overflow-hidden"
+        glowColor="rgba(245, 158, 11, 0.22)"
+        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-amber-500/40 relative overflow-hidden"
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">

@@ -98,7 +98,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl 2xl:max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {selectedAuditId ? (
           // Single PR Deep Dive Audit Detail View
           <AuditDetailView
@@ -108,12 +108,12 @@ export const App: React.FC = () => {
           />
         ) : (
           // Main Dashboard: Cockpit Hero, KPIs & Paginated Audit Table
-          <div className="space-y-8 animate-fade-in">
+          <div className="space-y-8 animate-fade-in w-full">
             {/* 3D Telemetry Hero Cockpit Banner */}
-            <div className="rounded-3xl p-6 sm:p-8 glass-panel border border-slate-200/90 dark:border-slate-800/90 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.06)] relative overflow-hidden bg-gradient-to-br from-white/90 via-slate-50/80 to-emerald-50/40 dark:from-[#0E1422]/90 dark:via-[#0A0E18]/80 dark:to-[#061814]/40">
-              <div className="flex flex-col lg:flex-row items-center justify-between gap-6 relative z-10">
-                {/* Left Telemetry Highlights */}
-                <div className="space-y-3.5 max-w-2xl">
+            <div className="rounded-3xl p-6 sm:p-8 bg-white/95 dark:bg-[#0E1422]/95 border border-slate-200/90 dark:border-slate-800/90 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.05)] relative overflow-hidden w-full">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10 w-full">
+                {/* Left Telemetry Highlights (8 columns) */}
+                <div className="lg:col-span-8 space-y-4">
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => setIsGsdModalOpen(true)}
@@ -129,11 +129,11 @@ export const App: React.FC = () => {
                     </span>
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
                     Continuous AI Pull-Request Blast Radius & Integrity Auditor
                   </h1>
 
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-3xl">
                     Real-time JavaParser AST verification protects repositories against unrequested scope creep,
                     phantom dependencies, and stripped security annotations (`@Transactional`, `@PreAuthorize`).
                   </p>
@@ -141,7 +141,7 @@ export const App: React.FC = () => {
                   <div className="pt-2 flex items-center gap-3 flex-wrap">
                     <button
                       onClick={() => setIsGsdModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold shadow-md transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold shadow-md transition-all cursor-pointer"
                     >
                       <Terminal className="w-3.5 h-3.5" />
                       <span>Open GSD Cockpit</span>
@@ -149,7 +149,7 @@ export const App: React.FC = () => {
 
                     <button
                       onClick={seedDemoData}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Reset Demo Telemetry</span>
@@ -162,8 +162,8 @@ export const App: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Right Interactive 3D Holographic Integrity Shield Orb */}
-                <div className="shrink-0 flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-100/60 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 shadow-inner">
+                {/* Right Interactive 3D Holographic Integrity Shield Orb (4 columns) */}
+                <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 rounded-3xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800/80 shadow-inner">
                   <HolographicShield3D score={avgIntentScore} isDark={isDark} />
                   <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 -mt-1">
                     3D AST Integrity Shield
@@ -204,7 +204,7 @@ export const App: React.FC = () => {
       />
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/80 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer className="border-t border-slate-200/80 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 dark:text-slate-400 mt-auto">
         <p>
           AgentTrace AI Pull-Request Blast Radius & Integrity Gate • High-Velocity GSD Architecture
         </p>

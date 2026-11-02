@@ -49,11 +49,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-[#0A0D14]/85 backdrop-blur-md sticky top-0 z-40 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header className="border-b border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#0A0D14]/95 backdrop-blur-md sticky top-0 z-40 w-full transition-colors shadow-sm">
+      <div className="max-w-7xl 2xl:max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 w-full">
         {/* Brand & GSD Status */}
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 p-[1.5px] shadow-md shadow-emerald-500/20">
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 p-[1.5px] shadow-md shadow-emerald-500/20 shrink-0">
             <div className="h-full w-full bg-white dark:bg-[#0F1420] rounded-[14px] flex items-center justify-center">
               <Shield className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             </div>
@@ -68,7 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
               <button
                 onClick={onOpenGsd}
-                className="hidden lg:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10px] font-black transition-all cursor-pointer shadow-sm group"
+                className="hidden md:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10px] font-black transition-all cursor-pointer shadow-sm group shrink-0"
                 title="Click to open GSD Mission Control Cockpit"
               >
                 <Zap className="w-3 h-3 group-hover:scale-110 transition-transform" />
@@ -82,13 +82,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Center / Right controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap justify-end">
           {/* Repo Filter */}
           <div className="relative hidden md:block">
             <select
               value={selectedRepo}
               onChange={(e) => onSelectRepo(e.target.value)}
-              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs rounded-xl px-3 py-2 pr-8 appearance-none focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-sm transition-colors font-medium"
+              className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs rounded-xl px-3 py-2 pr-8 appearance-none focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-sm transition-colors font-semibold"
             >
               <option value="">All Repositories</option>
               {repositories.map((repo) => (
@@ -105,15 +105,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Quick Seed Demo PRs Button */}
           <button
             onClick={triggerSeedWithConfetti}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold shadow-sm transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold shadow-sm transition-all shrink-0 cursor-pointer"
             title="Seed rich enterprise PR audits"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Load Demo PRs</span>
+            <span className="hidden sm:inline">Load Demo PRs</span>
           </button>
 
           {/* Backend Status indicator */}
-          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 shadow-sm">
+          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 shadow-sm shrink-0">
             <span className="relative flex h-2.5 w-2.5">
               <span
                 className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
@@ -126,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               ></span>
             </span>
-            <span className="hidden sm:inline font-bold">
+            <span className="font-bold">
               {backendOnline ? 'Spring Boot Live' : 'Demo Mode'}
             </span>
           </div>
@@ -134,7 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Theme Switcher Toggle */}
           <button
             onClick={onToggleTheme}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors shadow-sm"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors shadow-sm shrink-0 cursor-pointer"
             title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
           >
             {isDark ? (
@@ -148,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onRefresh}
             disabled={isLoading}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors disabled:opacity-50 shadow-sm"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors disabled:opacity-50 shadow-sm shrink-0 cursor-pointer"
             title="Refresh audits"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-500' : ''}`} />
@@ -157,10 +157,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Simulate Webhook Button */}
           <button
             onClick={onOpenSimulator}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-white text-xs font-black shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-white text-xs font-black shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all cursor-pointer shrink-0"
           >
             <PlayCircle className="w-4 h-4" />
-            <span>Simulate PR Webhook</span>
+            <span className="whitespace-nowrap">Simulate PR</span>
           </button>
         </div>
       </div>
