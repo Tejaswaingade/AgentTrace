@@ -174,8 +174,10 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
                       <p className="text-sm font-bold text-slate-900 dark:text-white">
                         {finding.description}
                       </p>
-                    </div>
+                    </div> 
+
                   </div>
+
 
                   <div className="text-slate-400 p-1">
                     {isExpanded ? (
