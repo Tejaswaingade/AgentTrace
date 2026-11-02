@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "gsd-team.gsd-mission-control",
+    "bradlc.vscode-tailwindcss",
+    "vscjava.vscode-java-pack",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint"
+  ]
+}
+

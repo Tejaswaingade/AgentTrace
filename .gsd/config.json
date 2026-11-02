@@ -1,0 +1,18 @@
+{
+  "project": "AgentTrace",
+  "version": "1.0.0",
+  "framework": "gsd-v2",
+  "phases": [
+    "Phase 1: Webhook Ingestion Engine",
+    "Phase 2: JavaParser AST Blast-Radius Engine",
+    "Phase 3: Semantic Intent Validation & Free-Tier AI Gate",
+    "Phase 4: Automated GitHub Bot & Markdown Reporter",
+    "Phase 5: High-Velocity React Dashboard & Visual Blast Radius"
+  ],
+  "gates": {
+    "intentMatchThreshold": 85,
+    "blockOnCriticalViolations": true,
+    "astZeroDroppedChecks": true
+  }
+}
+

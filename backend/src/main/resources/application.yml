@@ -1,0 +1,46 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agenttrace-backend
+  datasource:
+    url: "${DATABASE_URL:jdbc:h2:mem:agenttrace;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}"
+    driver-class-name: "${DATABASE_DRIVER:org.h2.Driver}"
+    username: "${DATABASE_USERNAME:sa}"
+    password: "${DATABASE_PASSWORD:}"
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    open-in-view: false
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+agenttrace:
+  github:
+    webhook-secret: "${GITHUB_WEBHOOK_SECRET:agenttrace-development-secret}"
+    token: "${GITHUB_TOKEN:}"
+  gemini:
+    api-key: "${GEMINI_API_KEY:placeholder-gemini-api-key}"
+  ai:
+    provider: gemini
+    gemini:
+      api-key: "${GEMINI_API_KEY:}"
+      model: gemini-1.5-flash
+      base-url: "https://generativelanguage.googleapis.com/v1beta"
+    groq:
+      api-key: "${GROQ_API_KEY:}"
+      model: llama-3.3-70b-versatile
+      base-url: "https://api.groq.com/openai/v1"
+
+logging:
+  level:
+    root: INFO
+    com.agenttrace: DEBUG

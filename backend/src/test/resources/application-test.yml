@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:agenttrace_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+agenttrace:
+  github:
+    webhook-secret: test-webhook-secret-key-xyz123
+    token: ""
+  gemini:
+    api-key: test-gemini-key
+  ai:
+    provider: gemini
+    gemini:
+      api-key: test-gemini-key
+      model: gemini-1.5-flash
+      base-url: "https://generativelanguage.googleapis.com/v1beta"
+    groq:
+      api-key: test-groq-key
+      model: llama-3.3-70b-versatile
+      base-url: "https://api.groq.com/openai/v1"
