@@ -118,25 +118,26 @@ export const App: React.FC = () => {
                     <button
                       onClick={() => setIsGsdModalOpen(true)}
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-xs font-black shadow-sm transition-all cursor-pointer"
+                      title="Open Spec-Driven Context-Engineering Cockpit"
                     >
                       <Zap className="w-3.5 h-3.5" />
                       <span>GSD Mission Control Active</span>
                     </button>
 
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-xs font-black shadow-sm">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Deterministic AST Gates
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Deterministic AST Gates</span>
                     </span>
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-                    Continuous AI Pull-Request Blast Radius & Integrity Auditor
-                  </h1>
-
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-3xl">
-                    Real-time JavaParser AST verification protects repositories against unrequested scope creep,
-                    phantom dependencies, and stripped security annotations (`@Transactional`, `@PreAuthorize`).
-                  </p>
+                  <div className="space-y-2">
+                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                      Continuous AI Pull-Request Blast Radius & Integrity Auditor
+                    </h1>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+                      Real-time JavaParser AST verification protects repositories against unrequested scope creep, phantom dependencies, and stripped security annotations (<code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-mono text-xs">@Transactional</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 font-mono text-xs">@PreAuthorize</code>).
+                    </p>
+                  </div>
 
                   <div className="pt-2 flex items-center gap-3 flex-wrap">
                     <button
@@ -201,6 +202,10 @@ export const App: React.FC = () => {
       <GsdMissionControlModal
         isOpen={isGsdModalOpen}
         onClose={() => setIsGsdModalOpen(false)}
+        backendOnline={backendOnline}
+        totalAudits={totalElements}
+        audits={audits}
+        selectedAudit={selectedAudit}
       />
 
       {/* Footer */}

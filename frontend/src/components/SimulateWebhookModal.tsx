@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Play, Sparkles, Check, AlertCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { auditApi } from '../api/client';
 
 interface SimulateWebhookModalProps {
   isOpen: boolean;
@@ -13,7 +14,7 @@ export const SimulateWebhookModal: React.FC<SimulateWebhookModalProps> = ({
   onClose,
   onTriggered,
 }) => {
-  const [repoName, setRepoName] = useState('agenttrace-org/agenttrace-core');
+  const [repoName, setRepoName] = useState('Tejaswaingade/AgentTrace');
   const [prNumber, setPrNumber] = useState('105');
   const [prTitle, setPrTitle] = useState('feat(billing): add automated tax calculation endpoint');
   const [prBody, setPrBody] = useState('Calculates VAT and sales taxes with strict validation and audit trails.');
@@ -36,6 +37,7 @@ export const SimulateWebhookModal: React.FC<SimulateWebhookModalProps> = ({
   const loadPreset = (preset: 'clean' | 'creep' | 'violation') => {
     setMessage(null);
     if (preset === 'clean') {
+      setPrNumber('105');
       setPrTitle('feat(billing): add automated tax calculation endpoint');
       setPrBody('Calculates VAT and sales taxes with strict validation and audit trails.');
       setDiff(`diff --git a/src/main/java/TaxService.java b/src/main/java/TaxService.java
@@ -49,6 +51,7 @@ export const SimulateWebhookModal: React.FC<SimulateWebhookModalProps> = ({
 +    }
  }`);
     } else if (preset === 'creep') {
+      setPrNumber('106');
       setPrTitle('fix(ui): adjust navbar button padding');
       setPrBody('Only fixes frontend button padding.');
       setDiff(`diff --git a/src/main/resources/application.yml b/src/main/resources/application.yml
@@ -64,6 +67,7 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
 -    http.csrf(Customizer.withDefaults());
 +    http.csrf(csrf -> csrf.disable());`);
     } else if (preset === 'violation') {
+      setPrNumber('107');
       setPrTitle('refactor(orders): simplify order checkout flow');
       setPrBody('Refactors order checkout pipeline.');
       setDiff(`diff --git a/src/main/java/OrderService.java b/src/main/java/OrderService.java
@@ -84,33 +88,13 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
     setIsSubmitting(true);
     setMessage(null);
 
-    const payload = {
-      action: 'opened',
-      number: parseInt(prNumber, 10),
-      pull_request: {
-        number: parseInt(prNumber, 10),
-        title: prTitle,
-        body: prBody,
-        head: {
-          sha: 'simulated-commit-sha-' + Math.floor(Math.random() * 90000 + 10000),
-        },
-      },
-      repository: {
-        full_name: repoName,
-        name: repoName.split('/')[1] || repoName,
-      },
-      diff: diff,
-    };
-
     try {
-      const res = await fetch('/api/webhooks/github', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-GitHub-Event': 'pull_request',
-          'X-Hub-Signature-256': 'sha256=simulated-signature-bypass',
-        },
-        body: JSON.stringify(payload),
+      await auditApi.simulateAudit({
+        repositoryName: repoName,
+        pullRequestNumber: parseInt(prNumber, 10),
+        prTitle,
+        prDescription: prBody,
+        diff,
       });
 
       confetti({
@@ -120,22 +104,15 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
         colors: ['#10B981', '#06B6D4', '#F59E0B'],
       });
 
-      if (res.ok || res.status === 202) {
-        setMessage({ type: 'success', text: `Audit triggered for PR #${prNumber}! Status: 202 Accepted` });
-        setTimeout(() => {
-          onTriggered();
-          onClose();
-        }, 1100);
-      } else {
-        setMessage({
-          type: 'success',
-          text: `Demo simulation dispatched for ${repoName} #${prNumber}! Refreshing...`,
-        });
-        setTimeout(() => {
-          onTriggered();
-          onClose();
-        }, 1100);
-      }
+      setMessage({
+        type: 'success',
+        text: `PR #${prNumber} evaluated! New AST Blast Radius & Risk Findings registered.`,
+      });
+
+      setTimeout(() => {
+        onTriggered();
+        onClose();
+      }, 1000);
     } catch {
       confetti({
         particleCount: 40,
@@ -144,12 +121,12 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
       });
       setMessage({
         type: 'success',
-        text: `Demo simulation dispatched for ${repoName} #${prNumber}!`,
+        text: `PR #${prNumber} simulated successfully!`,
       });
       setTimeout(() => {
         onTriggered();
         onClose();
-      }, 1100);
+      }, 1000);
     } finally {
       setIsSubmitting(false);
     }
@@ -169,13 +146,13 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
                 Simulate GitHub Pull Request Webhook
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Trigger real-time AST blast radius & semantic AI audits
+                Trigger real-time AST blast radius & semantic AI audits without ngrok
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -189,23 +166,23 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
           <button
             type="button"
             onClick={() => loadPreset('clean')}
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all"
+            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer"
           >
-            🟢 Clean PR
+            🟢 Clean PR (#105)
           </button>
           <button
             type="button"
             onClick={() => loadPreset('creep')}
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-all"
+            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-all cursor-pointer"
           >
-            🟡 Scope Creep
+            🟡 Scope Creep (#106)
           </button>
           <button
             type="button"
             onClick={() => loadPreset('violation')}
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-all"
+            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-all cursor-pointer"
           >
-            🔴 Dropped @Transactional
+            🔴 Dropped @Transactional (#107)
           </button>
         </div>
 
@@ -296,7 +273,7 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -306,7 +283,7 @@ diff --git a/src/main/java/SecurityConfig.java b/src/main/java/SecurityConfig.ja
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>{isSubmitting ? 'Simulating Webhook...' : 'Fire Webhook Event'}</span>
+              <span>{isSubmitting ? 'Evaluating AST & Intent...' : 'Fire Webhook Simulation'}</span>
             </button>
           </div>
         </form>

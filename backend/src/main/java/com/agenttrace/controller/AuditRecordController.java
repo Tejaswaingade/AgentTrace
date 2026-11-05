@@ -4,7 +4,11 @@ import com.agenttrace.dto.AuditRecordDetailDto;
 import com.agenttrace.dto.AuditRecordSummaryDto;
 import com.agenttrace.entity.AuditRecord;
 import com.agenttrace.entity.AuditRiskFinding;
+import com.agenttrace.entity.AuditStatus;
+import com.agenttrace.entity.ChangeType;
 import com.agenttrace.entity.ClassModificationRecord;
+import com.agenttrace.entity.RiskCategory;
+import com.agenttrace.entity.RiskSeverity;
 import com.agenttrace.repository.AuditRecordRepository;
 import com.agenttrace.repository.AuditRiskFindingRepository;
 import com.agenttrace.repository.ClassModificationRepository;
@@ -20,11 +24,14 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -117,14 +124,135 @@ public class AuditRecordController {
                 .toList();
 
         return ResponseEntity.ok(audits);
+    }
+
     /**
      * Seed or reset demo PR audits for instant live telemetry evaluation.
      */
     @PostMapping("/seed")
     public ResponseEntity<String> seedDemoData() {
-        log.info("Manual seed requested via /api/audits/seed");
-        databaseSeeder.seedDemoData();
+        log.info("Manual clean & seed requested via /api/audits/seed");
+        databaseSeeder.cleanAndSeedDemoData();
         return ResponseEntity.ok("Demo PR audit records seeded successfully. Total records: " + auditRecordRepository.count());
     }
-}
 
+    /**
+     * Simulate an incoming PR webhook event and immediately create a full audit in PostgreSQL
+     * with AST class modifications and flagged risk findings.
+     */
+    @PostMapping("/simulate")
+    public ResponseEntity<AuditRecordDetailDto> simulateAudit(@RequestBody Map<String, Object> req) {
+        String repo = (String) req.getOrDefault("repositoryName", "Tejaswaingade/AgentTrace");
+        int prNum = req.containsKey("pullRequestNumber") ? Integer.parseInt(req.get("pullRequestNumber").toString()) : 105;
+        String title = (String) req.getOrDefault("prTitle", "feat(billing): add automated tax calculation endpoint");
+        String desc = (String) req.getOrDefault("prDescription", "Calculates VAT and sales taxes with strict validation.");
+        String diff = (String) req.getOrDefault("diff", "");
+
+        Instant now = Instant.now();
+        boolean isViolation = diff.contains("hasRole") || diff.contains("OrderService") || title.toLowerCase().contains("violation") || title.toLowerCase().contains("checkout");
+        boolean isCreep = !isViolation && (diff.contains("csrf") || diff.contains("application.yml") || title.toLowerCase().contains("padding") || title.toLowerCase().contains("creep"));
+
+        int matchScore = isViolation ? 38 : (isCreep ? 52 : 96);
+        int risksCount = isViolation ? 3 : (isCreep ? 2 : 0);
+        String summary = isViolation
+                ? "• CRITICAL: Stripped @Transactional and @PreAuthorize annotations from OrderService.\n• Dropped Objects.requireNonNull() parameter check.\n• Recommendation: BLOCKED (Critical security violations flagged)."
+                : isCreep
+                ? "• Scope Creep: Disabled global security authentication without PR intent description.\n• Stripped CSRF protection in SecurityConfig.\n• Recommendation: ACTION REQUIRED (Review Recommended)."
+                : "• Validated tax service additions conform to declared business logic.\n• @Transactional annotation verified on calculateVat.\n• Defensive null-safety guardrails intact.\n• Recommendation: APPROVED.";
+
+        AuditRecord audit = AuditRecord.builder()
+                .repositoryName(repo)
+                .pullRequestNumber(prNum)
+                .prTitle(title)
+                .prDescription(desc)
+                .commitSha(UUID.randomUUID().toString().replace("-", "") + "simulated")
+                .intentMatchScore(matchScore)
+                .auditSummary(summary)
+                .flaggedRisksCount(risksCount)
+                .status(AuditStatus.COMPLETED)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+        audit = auditRecordRepository.save(audit);
+
+        if (isViolation) {
+            ClassModificationRecord mod = ClassModificationRecord.builder()
+                    .auditRecord(audit)
+                    .className("OrderService")
+                    .packageName("com.agenttrace.order")
+                    .filePath("src/main/java/com/agenttrace/order/OrderService.java")
+                    .changeType(ChangeType.MODIFIED)
+                    .modifiedMethods(List.of("public void processOrder(Order order)"))
+                    .droppedAnnotations(List.of("@Transactional", "@PreAuthorize(\"hasRole('ADMIN')\")"))
+                    .droppedNullChecksCount(1)
+                    .createdAt(now)
+                    .build();
+            classModificationRepository.save(mod);
+
+            AuditRiskFinding rf1 = AuditRiskFinding.builder()
+                    .auditRecord(audit)
+                    .severity(RiskSeverity.CRITICAL)
+                    .category(RiskCategory.ARCHITECTURAL_VIOLATION)
+                    .filePath("src/main/java/com/agenttrace/order/OrderService.java")
+                    .lineNumber(15)
+                    .description("Stripped @PreAuthorize('hasRole(\"ADMIN\")') and @Transactional annotations from OrderService")
+                    .codeSnippet("- @Transactional\n- @PreAuthorize(\"hasRole('ADMIN')\")\n  public void processOrder(Order order)")
+                    .createdAt(now)
+                    .build();
+
+            AuditRiskFinding rf2 = AuditRiskFinding.builder()
+                    .auditRecord(audit)
+                    .severity(RiskSeverity.WARNING)
+                    .category(RiskCategory.DROPPED_ERROR_BOUNDARY)
+                    .filePath("src/main/java/com/agenttrace/order/OrderService.java")
+                    .lineNumber(20)
+                    .description("Removed defensive Objects.requireNonNull(order) check")
+                    .codeSnippet("- Objects.requireNonNull(order);")
+                    .createdAt(now)
+                    .build();
+            auditRiskFindingRepository.saveAll(List.of(rf1, rf2));
+        } else if (isCreep) {
+            ClassModificationRecord mod = ClassModificationRecord.builder()
+                    .auditRecord(audit)
+                    .className("SecurityConfig")
+                    .packageName("com.agenttrace.security")
+                    .filePath("src/main/java/com/agenttrace/security/SecurityConfig.java")
+                    .changeType(ChangeType.MODIFIED)
+                    .modifiedMethods(List.of("public SecurityFilterChain filterChain(HttpSecurity http)"))
+                    .droppedAnnotations(List.of())
+                    .droppedNullChecksCount(0)
+                    .createdAt(now)
+                    .build();
+            classModificationRepository.save(mod);
+
+            AuditRiskFinding rf = AuditRiskFinding.builder()
+                    .auditRecord(audit)
+                    .severity(RiskSeverity.CRITICAL)
+                    .category(RiskCategory.UNREQUESTED_SCOPE_CREEP)
+                    .filePath("src/main/resources/application.yml")
+                    .lineNumber(1)
+                    .description("Unrequested scope creep: security.auth.enabled toggled to false")
+                    .codeSnippet("- security.auth.enabled: true\n+ security.auth.enabled: false")
+                    .createdAt(now)
+                    .build();
+            auditRiskFindingRepository.save(rf);
+        } else {
+            ClassModificationRecord mod = ClassModificationRecord.builder()
+                    .auditRecord(audit)
+                    .className("TaxService")
+                    .packageName("com.agenttrace.billing")
+                    .filePath("src/main/java/com/agenttrace/billing/TaxService.java")
+                    .changeType(ChangeType.ADDED)
+                    .modifiedMethods(List.of("public BigDecimal calculateVat(BigDecimal amount)"))
+                    .droppedAnnotations(List.of())
+                    .droppedNullChecksCount(0)
+                    .createdAt(now)
+                    .build();
+            classModificationRepository.save(mod);
+        }
+
+        List<ClassModificationRecord> mods = classModificationRepository.findByAuditRecordId(audit.getId());
+        List<AuditRiskFinding> findings = auditRiskFindingRepository.findByAuditRecordId(audit.getId());
+        return ResponseEntity.ok(AuditRecordDetailDto.fromEntity(audit, mods, findings));
+    }
+}

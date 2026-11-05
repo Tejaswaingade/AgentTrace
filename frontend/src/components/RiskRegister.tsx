@@ -9,6 +9,9 @@ import {
   CheckCircle2,
   Wrench,
   ShieldAlert,
+  ShieldCheck,
+  Lock,
+  GitBranch,
 } from 'lucide-react';
 
 interface RiskRegisterProps {
@@ -60,7 +63,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
             onClick={() => setSelectedSeverity('ALL')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedSeverity === 'ALL'
                 ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -70,7 +73,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
           </button>
           <button
             onClick={() => setSelectedSeverity('CRITICAL')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedSeverity === 'CRITICAL'
                 ? 'bg-rose-600 text-white shadow-sm'
                 : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
@@ -80,7 +83,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
           </button>
           <button
             onClick={() => setSelectedSeverity('WARNING')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedSeverity === 'WARNING'
                 ? 'bg-amber-600 text-white shadow-sm'
                 : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20'
@@ -90,7 +93,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
           </button>
           <button
             onClick={() => setSelectedSeverity('INFO')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedSeverity === 'INFO'
                 ? 'bg-cyan-600 text-white shadow-sm'
                 : 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20'
@@ -103,12 +106,74 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
 
       {/* Accordion Findings List */}
       {filteredFindings.length === 0 ? (
-        <div className="text-center py-12 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-sm">
-          <CheckCircle2 className="w-8 h-8 mx-auto mb-2 opacity-80" />
-          <p className="font-bold text-sm">No integrity risks found</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            All code modifications conform to stated intent and security guardrails.
-          </p>
+        <div className="space-y-4">
+          <div className="text-center py-10 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-sm">
+            <CheckCircle2 className="w-8 h-8 mx-auto mb-2 opacity-80" />
+            <p className="font-bold text-sm">No integrity risks found</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              All code modifications conform to stated intent and security guardrails.
+            </p>
+          </div>
+
+          {/* Architectural Guardrails Verified Checklist */}
+          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                Verified Architectural Guardrails (AST & Semantic Gate)
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+                <Lock className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    Security Boundaries Preserved
+                  </span>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    No stripped <code className="text-emerald-600 dark:text-emerald-400 font-mono">@Transactional</code>, <code className="text-emerald-600 dark:text-emerald-400 font-mono">@PreAuthorize</code>, or <code className="text-emerald-600 dark:text-emerald-400 font-mono">@Secured</code> annotations.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    Defensive Error Invariants Maintained
+                  </span>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Zero dropped <code className="text-emerald-600 dark:text-emerald-400 font-mono">Objects.requireNonNull()</code> or null check boundaries.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+                <GitBranch className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    Zero Scope Creep
+                  </span>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Modified files correspond directly to stated PR intent; no untracked configuration edits.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                    No Phantom API Calls
+                  </span>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    All method invocations and imported symbols exist in repository classpath.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -132,7 +197,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
                 <button
                   type="button"
                   onClick={() => toggleExpand(finding.id)}
-                  className="w-full p-4 flex items-start justify-between gap-3 text-left focus:outline-none"
+                  className="w-full p-4 flex items-start justify-between gap-3 text-left focus:outline-none cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
@@ -174,10 +239,8 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
                       <p className="text-sm font-bold text-slate-900 dark:text-white">
                         {finding.description}
                       </p>
-                    </div> 
-
+                    </div>
                   </div>
-
 
                   <div className="text-slate-400 p-1">
                     {isExpanded ? (

@@ -54,7 +54,20 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
   };
 
   const badge = getScoreBadge();
-  const githubPrUrl = `https://github.com/${audit.repositoryName}/pull/${audit.pullRequestNumber}`;
+
+  // Route to the project's real GitHub repo or specific PR, preventing 404
+  const isRealUserRepo = audit.repositoryName === 'Tejaswaingade/AgentTrace';
+  const githubPrUrl = isRealUserRepo
+    ? `https://github.com/Tejaswaingade/AgentTrace/pull/${audit.pullRequestNumber}`
+    : `https://github.com/Tejaswaingade/AgentTrace`;
+
+  // Parse out clean bullet points, splitting both actual newlines and literal '\n' characters
+  const summaryBullets = audit.auditSummary
+    ? audit.auditSummary
+        .split(/\r?\n|\\n/)
+        .map((l) => l.replace(/^[•\s*-]+/, '').trim())
+        .filter(Boolean)
+    : [];
 
   const triggerCelebrate = () => {
     confetti({
@@ -73,11 +86,8 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
 
 ### 📋 Executive Summary
 ${
-  audit.auditSummary
-    ? audit.auditSummary
-        .split('\n')
-        .map((l) => `- ${l.replace(/^[•\s*-]+/, '')}`)
-        .join('\n')
+  summaryBullets.length > 0
+    ? summaryBullets.map((b) => `- ${b}`).join('\n')
     : '- Automated AST scan completed.'
 }
 
@@ -133,7 +143,7 @@ ${
       <div className="flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+          className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All PR Audits</span>
@@ -143,7 +153,7 @@ ${
           {score >= 85 && (
             <button
               onClick={triggerCelebrate}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold hover:bg-emerald-500/20 transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold hover:bg-emerald-500/20 transition-all shadow-sm cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Gate Passed</span>
@@ -154,6 +164,7 @@ ${
             href={githubPrUrl}
             target="_blank"
             rel="noopener noreferrer"
+            title={`View repository on GitHub (${isRealUserRepo ? `PR #${audit.pullRequestNumber}` : 'Tejaswaingade/AgentTrace'})`}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-sm"
           >
             <span>View on GitHub</span>
@@ -183,7 +194,7 @@ ${
                   setCopiedSha(true);
                   setTimeout(() => setCopiedSha(false), 2000);
                 }}
-                className="inline-flex items-center gap-1 font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
                 title="Copy Commit SHA"
               >
                 <GitCommit className="w-3 h-3" />
@@ -228,17 +239,17 @@ ${
         </div>
 
         {/* Executive AI Summary Card */}
-        {audit.auditSummary && (
+        {summaryBullets.length > 0 && (
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
               <Shield className="w-4 h-4 text-emerald-500" />
               <span>Executive AI Audit Summary</span>
             </div>
             <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pl-1 leading-relaxed">
-              {audit.auditSummary.split('\n').map((bullet, i) => (
+              {summaryBullets.map((bullet, i) => (
                 <div key={i} className="flex items-start gap-2">
                   <span className="text-emerald-500 font-bold">•</span>
-                  <span>{bullet.replace(/^[•\s*-]+/, '')}</span>
+                  <span>{bullet}</span>
                 </div>
               ))}
             </div>
@@ -249,7 +260,7 @@ ${
         <div className="pt-2 flex items-center gap-2 border-t border-slate-200 dark:border-slate-800 overflow-x-auto">
           <button
             onClick={() => setActiveTab('graph')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === 'graph'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -261,7 +272,7 @@ ${
 
           <button
             onClick={() => setActiveTab('diff')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === 'diff'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -273,7 +284,7 @@ ${
 
           <button
             onClick={() => setActiveTab('risks')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === 'risks'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -285,7 +296,7 @@ ${
 
           <button
             onClick={() => setActiveTab('report')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === 'report'
                 ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'

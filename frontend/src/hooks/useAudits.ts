@@ -25,6 +25,10 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
   const [error, setError] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
   const [selectedRepo, setSelectedRepo] = useState<string>('');
+  const [allRepos, setAllRepos] = useState<string[]>([
+    'Tejaswaingade/AgentTrace',
+    'fintech-gateway/payment-processor',
+  ]);
 
   const fetchAudits = useCallback(async () => {
     setIsLoading(true);
@@ -72,10 +76,15 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
     fetchAudits();
   }, [fetchAudits]);
 
-  // Extract unique repo list
-  const repositories = Array.from(
-    new Set((data?.content || []).map((a) => a.repositoryName).filter(Boolean))
-  );
+  // Keep a stable, cumulative list of repositories so dropdown never collapses when filtered
+  useEffect(() => {
+    if (data?.content && data.content.length > 0) {
+      setAllRepos((prev) => {
+        const set = new Set([...prev, ...data.content.map((a) => a.repositoryName).filter(Boolean)]);
+        return Array.from(set);
+      });
+    }
+  }, [data]);
 
   return {
     audits: data?.content || [],
@@ -90,6 +99,6 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
     setPage: setCurrentPage,
     selectedRepo,
     setSelectedRepo,
-    repositories,
+    repositories: allRepos,
   };
 }

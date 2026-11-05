@@ -21,9 +21,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * Seeds realistic Pull Request audits into the in-memory database on application startup
- * if the database has 0 records. This ensures that the developer dashboard and AST telemetry
- * are immediately rich, interactive, and functional out of the box.
+ * Seeds realistic Pull Request audits into the database on application startup
+ * if the database has 0 records or missing AST telemetry child records.
  */
 @Slf4j
 @Component
@@ -37,22 +36,33 @@ public class DatabaseSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (auditRecordRepository.count() == 0) {
-            log.info("AgentTrace database is empty. Seeding initial enterprise PR audits & AST blast-radius telemetry...");
-            seedDemoData();
+        long recordCount = auditRecordRepository.count();
+        long modCount = classModificationRepository.count();
+        
+        if (recordCount == 0 || modCount == 0) {
+            log.info("AgentTrace database is empty or missing AST details (records: {}, mods: {}). Seeding enterprise PR audits & AST telemetry...", recordCount, modCount);
+            cleanAndSeedDemoData();
             log.info("Database seeding completed successfully. {} audit records present.", auditRecordRepository.count());
         } else {
-            log.info("AgentTrace database already contains {} records. Skipping seed.", auditRecordRepository.count());
+            log.info("AgentTrace database already contains {} audit records and {} AST modifications. Skipping seed.", recordCount, modCount);
         }
+    }
+
+    @Transactional
+    public void cleanAndSeedDemoData() {
+        auditRiskFindingRepository.deleteAll();
+        classModificationRepository.deleteAll();
+        auditRecordRepository.deleteAll();
+        seedDemoData();
     }
 
     @Transactional
     public void seedDemoData() {
         Instant now = Instant.now();
 
-        // 1. PR #104 - Clean Approved PR (Score: 94%)
+        // 1. PR #104 - Clean Approved PR (Score: 94%) on primary repo Tejaswaingade/AgentTrace
         AuditRecord pr104 = AuditRecord.builder()
-                .repositoryName("agenttrace-org/agenttrace-core")
+                .repositoryName("Tejaswaingade/AgentTrace")
                 .pullRequestNumber(104)
                 .prTitle("feat(orders): add idempotent refund workflow and payment sync")
                 .prDescription("Implements idempotent refunding with strict database transactions, auditing, and fallback handling.")
@@ -77,6 +87,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .droppedNullChecksCount(0)
                 .createdAt(now.minus(14, ChronoUnit.MINUTES))
                 .build();
+
         ClassModificationRecord mod2 = ClassModificationRecord.builder()
                 .auditRecord(pr104)
                 .className("OrderService")
@@ -92,7 +103,7 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         // 2. PR #103 - Scope Creep & Dropped Security Check (Score: 68%)
         AuditRecord pr103 = AuditRecord.builder()
-                .repositoryName("agenttrace-org/agenttrace-core")
+                .repositoryName("Tejaswaingade/AgentTrace")
                 .pullRequestNumber(103)
                 .prTitle("refactor(auth): simplify user token session boundaries")
                 .prDescription("Quick refactoring to streamline token sessions.")
@@ -129,6 +140,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .codeSnippet("- @PreAuthorize(\"hasRole('ADMIN')\")\n  public void invalidateSession(String sessionId)")
                 .createdAt(now.minus(48, ChronoUnit.MINUTES))
                 .build();
+
         AuditRiskFinding rf2 = AuditRiskFinding.builder()
                 .auditRecord(pr103)
                 .severity(RiskSeverity.WARNING)
@@ -168,6 +180,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .droppedNullChecksCount(2)
                 .createdAt(now.minus(125, ChronoUnit.MINUTES))
                 .build();
+
         ClassModificationRecord mod5 = ClassModificationRecord.builder()
                 .auditRecord(pr77)
                 .className("SecurityConfig")
@@ -191,6 +204,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .codeSnippet("+ sslContext.init(null, trustAllCerts, new SecureRandom());")
                 .createdAt(now.minus(125, ChronoUnit.MINUTES))
                 .build();
+
         AuditRiskFinding rf4 = AuditRiskFinding.builder()
                 .auditRecord(pr77)
                 .severity(RiskSeverity.CRITICAL)
@@ -201,6 +215,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .codeSnippet("+ http.csrf(csrf -> csrf.disable());")
                 .createdAt(now.minus(125, ChronoUnit.MINUTES))
                 .build();
+
         AuditRiskFinding rf5 = AuditRiskFinding.builder()
                 .auditRecord(pr77)
                 .severity(RiskSeverity.WARNING)
@@ -227,7 +242,19 @@ public class DatabaseSeeder implements CommandLineRunner {
                 .createdAt(now.minus(6, ChronoUnit.MINUTES))
                 .updatedAt(now.minus(5, ChronoUnit.MINUTES))
                 .build();
-        auditRecordRepository.save(pr155);
+        pr155 = auditRecordRepository.save(pr155);
+
+        ClassModificationRecord mod6 = ClassModificationRecord.builder()
+                .auditRecord(pr155)
+                .className("AstVisitorTracer")
+                .packageName("com.fintech.telemetry")
+                .filePath("src/main/java/com/fintech/telemetry/AstVisitorTracer.java")
+                .changeType(ChangeType.ADDED)
+                .modifiedMethods(List.of("public Span startAstSpan(String className)"))
+                .droppedAnnotations(List.of())
+                .droppedNullChecksCount(0)
+                .createdAt(now.minus(6, ChronoUnit.MINUTES))
+                .build();
+        classModificationRepository.save(mod6);
     }
 }
-
