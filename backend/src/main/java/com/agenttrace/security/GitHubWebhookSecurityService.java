@@ -101,7 +101,7 @@ public class GitHubWebhookSecurityService {
      * @param payload Raw request payload bytes
      * @param secret  The secret key
      * @return Signature formatted as 'sha256=<hex_digest>'
-     */
+     */ 
     public static String computeSignature(byte[] payload, String secret) {
         try {
             Mac mac = Mac.getInstance(HMAC_SHA256);
