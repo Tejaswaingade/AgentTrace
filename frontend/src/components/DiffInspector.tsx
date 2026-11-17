@@ -104,7 +104,7 @@ public class ${currentMod.className || 'SampleClass'} {
               </>
             ) : (
               <>
-                <Columns className="w-3.5 h-3.5 text-emerald-500" />
+                <Columns className="w-3.5 h-3.5 text-emerald-500" />                                                                                                                                                                                                                                                                   
                 <span>Inline</span>
               </>
             )}

@@ -5,6 +5,7 @@ import { PrAuditsList } from './views/PrAuditsList';
 import { AuditDetailView } from './views/AuditDetailView';
 import { SimulateWebhookModal } from './components/SimulateWebhookModal';
 import { GsdMissionControlModal } from './components/GsdMissionControlModal';
+import { WebhookSetupModal } from './components/WebhookSetupModal';
 import { HolographicShield3D } from './components/HolographicShield3D';
 import { useAudits } from './hooks/useAudits';
 import { useAuditDetail } from './hooks/useAuditDetail';
@@ -15,6 +16,7 @@ export const App: React.FC = () => {
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
   const [isSimulatorOpen, setIsSimulatorOpen] = useState<boolean>(false);
   const [isGsdModalOpen, setIsGsdModalOpen] = useState<boolean>(false);
+  const [isWebhookModalOpen, setIsWebhookModalOpen] = useState<boolean>(false);
 
   // Theme state: default to Light mode as requested by user ("use light color not always blue or purple")
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -88,6 +90,7 @@ export const App: React.FC = () => {
         onRefresh={refetch}
         onSeedDemo={seedDemoData}
         onOpenGsd={() => setIsGsdModalOpen(true)}
+        onOpenWebhookSetup={() => setIsWebhookModalOpen(true)}
         isLoading={isAuditsLoading}
         onOpenSimulator={() => setIsSimulatorOpen(true)}
         selectedRepo={selectedRepo}
@@ -196,6 +199,12 @@ export const App: React.FC = () => {
         isOpen={isSimulatorOpen}
         onClose={() => setIsSimulatorOpen(false)}
         onTriggered={refetch}
+      />
+
+      {/* GitHub Live Webhook Gateway Setup Modal */}
+      <WebhookSetupModal
+        isOpen={isWebhookModalOpen}
+        onClose={() => setIsWebhookModalOpen(false)}
       />
 
       {/* GSD Mission Control Cockpit Modal */}

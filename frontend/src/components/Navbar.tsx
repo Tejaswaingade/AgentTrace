@@ -8,6 +8,7 @@ import {
   Moon,
   Sparkles,
   Zap,
+  Radio,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -17,6 +18,7 @@ interface NavbarProps {
   isLoading: boolean;
   onOpenSimulator: () => void;
   onOpenGsd: () => void;
+  onOpenWebhookSetup: () => void;
   onSeedDemo: () => void;
   selectedRepo: string;
   onSelectRepo: (repo: string) => void;
@@ -31,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   isLoading,
   onOpenSimulator,
   onOpenGsd,
+  onOpenWebhookSetup,
   onSeedDemo,
   selectedRepo,
   onSelectRepo,
@@ -110,6 +113,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
             <span className="hidden sm:inline">Load Demo PRs</span>
+          </button>
+
+          {/* Webhook Setup Button */}
+          <button
+            onClick={onOpenWebhookSetup}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold shadow-sm transition-all shrink-0 cursor-pointer"
+            title="Configure GitHub Live Webhook Gateway & Smee relay"
+          >
+            <Radio className="w-3.5 h-3.5 text-cyan-500 animate-pulse" />
+            <span className="hidden sm:inline">Webhook Setup</span>
           </button>
 
           {/* Backend Status indicator */}

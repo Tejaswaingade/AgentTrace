@@ -55,11 +55,21 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
 
   const badge = getScoreBadge();
 
-  // Route to the project's real GitHub repo or specific PR, preventing 404
-  const isRealUserRepo = audit.repositoryName === 'Tejaswaingade/AgentTrace';
-  const githubPrUrl = isRealUserRepo
-    ? `https://github.com/Tejaswaingade/AgentTrace/pull/${audit.pullRequestNumber}`
-    : `https://github.com/Tejaswaingade/AgentTrace`;
+  // Identify demo / simulated PR records vs real live webhook PRs
+  const isDemoPr =
+    ['101', '102', '103', '104', '77', '92'].includes(String(audit.pullRequestNumber)) ||
+    audit.id.startsWith('sim-') ||
+    audit.id.startsWith('audit-demo-');
+
+  // Prevent 404 on GitHub: Demo PRs (#103, #104) are generated locally for simulation testing.
+  // Real PRs created on GitHub route to the exact /pull/{number}.
+  const targetRepo = audit.repositoryName && audit.repositoryName.includes('/')
+    ? audit.repositoryName
+    : 'Tejaswaingade/AgentTrace';
+
+  const githubPrUrl = isDemoPr
+    ? `https://github.com/${targetRepo}/pulls`
+    : `https://github.com/${targetRepo}/pull/${audit.pullRequestNumber}`;
 
   // Parse out clean bullet points, splitting both actual newlines and literal '\n' characters
   const summaryBullets = audit.auditSummary
@@ -164,11 +174,15 @@ ${
             href={githubPrUrl}
             target="_blank"
             rel="noopener noreferrer"
-            title={`View repository on GitHub (${isRealUserRepo ? `PR #${audit.pullRequestNumber}` : 'Tejaswaingade/AgentTrace'})`}
+            title={
+              isDemoPr
+                ? `Demo PR #${audit.pullRequestNumber} (not yet on GitHub). Opens ${targetRepo} Pull Requests on GitHub`
+                : `View PR #${audit.pullRequestNumber} on GitHub`
+            }
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-sm"
           >
-            <span>View on GitHub</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{isDemoPr ? 'View Repo PRs' : 'View on GitHub'}</span>
+            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
           </a>
         </div>
       </div>
@@ -182,6 +196,15 @@ ${
                 <GitPullRequest className="w-3.5 h-3.5" />
                 {audit.repositoryName} #{audit.pullRequestNumber}
               </span>
+
+              {isDemoPr && (
+                <span
+                  className="inline-flex items-center gap-1 font-sans text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-lg shadow-sm"
+                  title="This is a seeded demo audit record for simulation testing. Real PRs arrive live via GitHub Webhooks."
+                >
+                  Demo Simulation Telemetry
+                </span>
+              )}
 
               <span className="inline-flex items-center gap-1 font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg">
                 <GitBranch className="w-3 h-3 text-slate-400" />

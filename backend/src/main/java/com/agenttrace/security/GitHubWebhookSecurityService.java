@@ -32,6 +32,15 @@ public class GitHubWebhookSecurityService {
     }
 
     /**
+     * Checks whether a valid webhook secret has been configured.
+     *
+     * @return true if secret is configured and not blank
+     */
+    public boolean isSecretConfigured() {
+        return this.webhookSecret != null && !this.webhookSecret.isBlank();
+    }
+
+    /**
      * Verifies GitHub's X-Hub-Signature-256 header against the incoming request payload.
      *
      * @param payload         Raw request payload bytes
@@ -63,7 +72,7 @@ public class GitHubWebhookSecurityService {
             String hexSignature = signatureHeader.substring(SIGNATURE_PREFIX.length()).trim();
             byte[] providedSignatureBytes = HexFormat.of().parseHex(hexSignature);
 
-            Mac mac = Mac.getInstance(HMAC_SHA256);
+            Mac mac = Mac.getInstance(HMAC_SHA256); 
             SecretKeySpec secretKeySpec = new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256);
             mac.init(secretKeySpec);
             byte[] computedHash = mac.doFinal(payload);
@@ -73,7 +82,7 @@ public class GitHubWebhookSecurityService {
                 log.debug("Webhook signature verification failed: Digest mismatch");
             }
             return isValid;
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) { 
             log.debug("Webhook signature verification failed: Malformed hex in signature header: {}", e.getMessage());
             return false;
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {

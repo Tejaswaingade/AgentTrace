@@ -4,6 +4,7 @@ import com.agenttrace.entity.AuditRecord;
 import com.agenttrace.entity.AuditStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -57,4 +58,12 @@ public interface AuditRecordRepository extends JpaRepository<AuditRecord, UUID>,
      * @return Optional containing the matching record
      */
     Optional<AuditRecord> findByCommitSha(String commitSha);
+
+    /**
+     * Count total unique repositories audited by AgentTrace.
+     *
+     * @return Count of distinct repository names
+     */
+    @Query("SELECT COUNT(DISTINCT a.repositoryName) FROM AuditRecord a")
+    long countDistinctRepositories();
 }

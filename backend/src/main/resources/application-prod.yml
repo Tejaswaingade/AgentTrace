@@ -1,0 +1,64 @@
+# =================================================================
+# AgentTrace Production Configuration (Profile: prod)
+# Optimized for Cloud Free-Tier Deployment (Render, Neon, Supabase)
+# =================================================================
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: agenttrace-backend
+
+  datasource:
+    # Supports full JDBC URLs (e.g. jdbc:postgresql://ep-xyz.us-east-2.aws.neon.tech/neondb?sslmode=require)
+    url: "${DATABASE_URL}"
+    driver-class-name: org.postgresql.Driver
+    username: "${DATABASE_USERNAME:}"
+    password: "${DATABASE_PASSWORD:}"
+    hikari:
+      pool-name: AgentTraceProductionHikariPool
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 900000
+      keepalive-time: 30000
+      leak-detection-threshold: 60000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+agenttrace:
+  cors:
+    allowed-origins: "${CORS_ALLOWED_ORIGINS:https://agenttrace.vercel.app,https://agenttrace-frontend.onrender.com,http://localhost:5173,http://localhost:3000}"
+  github:
+    webhook-secret: "${GITHUB_WEBHOOK_SECRET:${WEBHOOK_SECRET:agenttrace-development-secret}}"
+    token: "${GITHUB_TOKEN:}"
+    api-base-url: "${GITHUB_API_BASE_URL:https://api.github.com}"
+  ai:
+    provider: "${AI_PROVIDER:gemini}"
+    gemini:
+      api-key: "${GEMINI_API_KEY:}"
+      model: "${GEMINI_MODEL:gemini-1.5-flash}"
+      base-url: "https://generativelanguage.googleapis.com/v1beta"
+    groq:
+      api-key: "${GROQ_API_KEY:}"
+      model: "llama-3.3-70b-versatile"
+      base-url: "https://api.groq.com/openai/v1"
+
+logging:
+  level:
+    root: INFO
+    com.agenttrace: INFO

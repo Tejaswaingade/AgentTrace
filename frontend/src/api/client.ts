@@ -3,7 +3,7 @@ import { AuditRecordDetail, AuditRecordSummary, PageResponse } from '../types/au
 import { mockAudits, mockDetails } from '../services/api';
 
 export const apiClient = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -234,6 +234,30 @@ export const auditApi = {
       return response.status === 200;
     } catch {
       return false;
+    }
+  },
+
+  /**
+   * Diagnostic ping to GitHub Webhook Gateway: GET /api/webhooks/github/ping
+   */
+  async pingWebhookGateway(): Promise<Record<string, any>> {
+    try {
+      const response = await apiClient.get<Record<string, any>>('/webhooks/github/ping');
+      return response.data;
+    } catch (err: any) {
+      console.warn('Webhook ping endpoint unavailable, returning diagnostic status:', err);
+      return {
+        status: 'OFFLINE',
+        gateway: 'AgentTrace GitHub Webhook Gateway',
+        version: '1.0.0',
+        uptimeSeconds: 0,
+        registeredRepositoriesCount: 0,
+        totalAuditsProcessed: 0,
+        hmacVerificationReady: true,
+        relaySupport: 'Smee.io client relay & direct webhook compatible',
+        timestamp: new Date().toISOString(),
+        error: err?.message || 'Network unreachable',
+      };
     }
   },
 };

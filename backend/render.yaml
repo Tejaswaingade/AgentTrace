@@ -1,0 +1,45 @@
+# =================================================================
+# Render Blueprint Specification for AgentTrace Backend
+# Deploys Spring Boot 3.3.5 Backend on Render Free Web Service
+# Connects to free managed PostgreSQL on Neon.tech or Supabase
+# =================================================================
+
+services:
+  - type: web
+    name: agenttrace-backend
+    runtime: docker
+    dockerfilePath: Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/webhooks/github/ping
+    autoDeploy: true
+    envVars:
+      # Neon.tech or Supabase PostgreSQL JDBC connection string
+      # Example: jdbc:postgresql://ep-xyz.us-east-2.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+
+      # GitHub Webhook HMAC-SHA256 secret key
+      - key: WEBHOOK_SECRET
+        generateValue: true
+
+      # GitHub Personal Access Token (for fetching PR diffs and publishing review comments)
+      - key: GITHUB_TOKEN
+        sync: false
+
+      # Google Gemini 1.5 Flash API Key (Free tier at https://aistudio.google.com/)
+      - key: GEMINI_API_KEY
+        sync: false
+
+      # Activate production profile with Hikari connection pool tuning for free serverless DBs
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # Allowed CORS origins for production frontend on Vercel
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://agenttrace.vercel.app,http://localhost:5173,http://localhost:3000"

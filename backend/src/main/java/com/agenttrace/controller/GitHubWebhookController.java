@@ -14,14 +14,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -35,11 +40,45 @@ public class GitHubWebhookController {
 
     private static final String PULL_REQUEST_EVENT = "pull_request";
     private static final Set<String> SUPPORTED_ACTIONS = Set.of("opened", "synchronize", "reopened");
+    private static final Instant START_TIME = Instant.now();
 
     private final GitHubWebhookSecurityService securityService;
     private final AuditRecordRepository auditRecordRepository;
     private final ObjectMapper objectMapper;
     private final PrAuditOrchestrationService orchestrationService;
+
+    /**
+     * Webhook diagnostic ping endpoint returning service health, uptime,
+     * repository metrics, and HMAC readiness.
+     */
+    @GetMapping(value = "/github/ping", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> pingWebhookGateway() {
+        long uptimeSeconds = Duration.between(START_TIME, Instant.now()).getSeconds();
+        long repoCount = auditRecordRepository.countDistinctRepositories();
+        long totalAudits = auditRecordRepository.count();
+        boolean hmacReady = securityService.isSecretConfigured();
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("status", "HEALTHY");
+        response.put("gateway", "AgentTrace GitHub Webhook Gateway");
+        response.put("version", "1.0.0");
+        response.put("uptimeSeconds", uptimeSeconds);
+        response.put("registeredRepositoriesCount", repoCount);
+        response.put("totalAuditsProcessed", totalAudits);
+        response.put("hmacVerificationReady", hmacReady);
+        response.put("relaySupport", "Smee.io client relay & direct webhook compatible");
+        response.put("timestamp", Instant.now());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Respond to pre-flight CORS OPTIONS requests for GitHub webhook ingestion without verifying signature.
+     */
+    @RequestMapping(value = "/github", method = RequestMethod.OPTIONS)
+    public ResponseEntity<Void> handleWebhookOptions() {
+        return ResponseEntity.ok().build();
+    }
 
     /**
      * Ingest GitHub webhook notifications.
