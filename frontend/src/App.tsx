@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/Navbar';
-import { KpiCards } from './components/KpiCards';
+import { KpiCards, KpiFilter } from './components/KpiCards';
 import { PrAuditsList } from './views/PrAuditsList';
 import { AuditDetailView } from './views/AuditDetailView';
 import { SimulateWebhookModal } from './components/SimulateWebhookModal';
@@ -17,6 +17,13 @@ export const App: React.FC = () => {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState<boolean>(false);
   const [isGsdModalOpen, setIsGsdModalOpen] = useState<boolean>(false);
   const [isWebhookModalOpen, setIsWebhookModalOpen] = useState<boolean>(false);
+  const [statusFilter, setStatusFilter] = useState<KpiFilter>('ALL');
+  const auditsListRef = useRef<HTMLDivElement>(null);
+
+  const handleKpiFilterSelect = (filter: KpiFilter) => {
+    setStatusFilter(filter);
+    auditsListRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Theme state: default to Light mode as requested by user ("use light color not always blue or purple")
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -177,19 +184,27 @@ export const App: React.FC = () => {
             </div>
 
             {/* 3D KPI Tilt Cards */}
-            <KpiCards audits={audits} />
+            <KpiCards
+              audits={audits}
+              activeFilter={statusFilter}
+              onFilterSelect={handleKpiFilterSelect}
+            />
 
             {/* Filterable Table */}
-            <PrAuditsList
-              audits={audits}
-              totalElements={totalElements}
-              totalPages={totalPages}
-              currentPage={currentPage}
-              onPageChange={setPage}
-              onSelectAudit={handleSelectAudit}
-              isLoading={isAuditsLoading}
-              onSeedDemo={seedDemoData}
-            />
+            <div ref={auditsListRef} className="scroll-mt-24">
+              <PrAuditsList
+                audits={audits}
+                totalElements={totalElements}
+                totalPages={totalPages}
+                currentPage={currentPage}
+                onPageChange={setPage}
+                onSelectAudit={handleSelectAudit}
+                isLoading={isAuditsLoading}
+                onSeedDemo={seedDemoData}
+                statusFilter={statusFilter}
+                onStatusFilterChange={setStatusFilter}
+              />
+            </div>
           </div>
         )}
       </main>

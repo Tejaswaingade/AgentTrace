@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AuditRecordSummary, AuditStatus } from '../types/audit';
+import type { KpiFilter } from '../components/KpiCards';
 
 interface PrAuditsListProps {
   audits: AuditRecordSummary[];
@@ -25,6 +26,8 @@ interface PrAuditsListProps {
   onSelectAudit: (audit: AuditRecordSummary) => void;
   isLoading: boolean;
   onSeedDemo?: () => void;
+  statusFilter: KpiFilter;
+  onStatusFilterChange: (filter: KpiFilter) => void;
 }
 
 export const PrAuditsList: React.FC<PrAuditsListProps> = ({
@@ -36,9 +39,10 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
   onSelectAudit,
   isLoading,
   onSeedDemo,
+  statusFilter,
+  onStatusFilterChange,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'APPROVED' | 'WARNING' | 'CRITICAL'>('ALL');
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
 
   const copySha = (sha: string, e: React.MouseEvent) => {
@@ -64,6 +68,9 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
     }
     if (statusFilter === 'CRITICAL') {
       return (a.intentMatchScore ?? 0) < 60 || a.flaggedRisksCount >= 2;
+    }
+    if (statusFilter === 'RISKS') {
+      return (a.flaggedRisksCount ?? 0) > 0;
     }
 
     return true;
@@ -164,8 +171,8 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
           {/* Filter Pills */}
           <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400">
             <button
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
+              onClick={() => onStatusFilterChange('ALL')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 statusFilter === 'ALL'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold'
                   : 'hover:text-slate-900 dark:hover:text-white'
@@ -174,8 +181,8 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
               All
             </button>
             <button
-              onClick={() => setStatusFilter('APPROVED')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
+              onClick={() => onStatusFilterChange('APPROVED')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 statusFilter === 'APPROVED'
                   ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm font-bold'
                   : 'hover:text-slate-900 dark:hover:text-white'
@@ -184,8 +191,8 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
               🟢 Safe
             </button>
             <button
-              onClick={() => setStatusFilter('WARNING')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
+              onClick={() => onStatusFilterChange('WARNING')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 statusFilter === 'WARNING'
                   ? 'bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-sm font-bold'
                   : 'hover:text-slate-900 dark:hover:text-white'
@@ -194,14 +201,24 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
               🟡 Review
             </button>
             <button
-              onClick={() => setStatusFilter('CRITICAL')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
+              onClick={() => onStatusFilterChange('CRITICAL')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                 statusFilter === 'CRITICAL'
                   ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm font-bold'
                   : 'hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               🔴 Blocked
+            </button>
+            <button
+              onClick={() => onStatusFilterChange('RISKS')}
+              className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                statusFilter === 'RISKS'
+                  ? 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm font-bold'
+                  : 'hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              ⚠️ Risks
             </button>
           </div>
 

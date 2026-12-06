@@ -56,16 +56,27 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
   const badge = getScoreBadge();
 
   // Identify demo / simulated PR records vs real live webhook PRs
+  const DEMO_COMMIT_SHAS = new Set([
+    '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+    '8d92b23456789abcdef0123456789abcdef01235',
+    '7c92b23456789abcdef0123456789abcdef01234',
+    '2a55f89901abcdef1234567890abcdef12345678',
+  ]);
+
+  const isFictionalDemoRepo = audit.repositoryName === 'fintech-gateway/payment-processor';
+
   const isDemoPr =
-    ['101', '102', '103', '104', '77', '92'].includes(String(audit.pullRequestNumber)) ||
+    Boolean(audit.commitSha && (audit.commitSha.endsWith('simulated') || DEMO_COMMIT_SHAS.has(audit.commitSha))) ||
+    isFictionalDemoRepo ||
     audit.id.startsWith('sim-') ||
     audit.id.startsWith('audit-demo-');
 
-  // Prevent 404 on GitHub: Demo PRs (#103, #104) are generated locally for simulation testing.
-  // Real PRs created on GitHub route to the exact /pull/{number}.
-  const targetRepo = audit.repositoryName && audit.repositoryName.includes('/')
-    ? audit.repositoryName
-    : 'Tejaswaingade/AgentTrace';
+  // Prevent 404 on GitHub: Demo/simulated PRs are generated locally for simulation testing.
+  // Real PRs created on GitHub route directly to /pull/{number}.
+  const targetRepo =
+    !isFictionalDemoRepo && audit.repositoryName && audit.repositoryName.includes('/')
+      ? audit.repositoryName
+      : 'Tejaswaingade/AgentTrace';
 
   const githubPrUrl = isDemoPr
     ? `https://github.com/${targetRepo}/pulls`
