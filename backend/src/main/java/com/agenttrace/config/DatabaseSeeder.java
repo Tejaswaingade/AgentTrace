@@ -48,7 +48,6 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
     }
 
-    @Transactional
     public void cleanAndSeedDemoData() {
         auditRiskFindingRepository.deleteAll();
         classModificationRepository.deleteAll();
@@ -56,7 +55,6 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedDemoData();
     }
 
-    @Transactional
     public void seedDemoData() {
         Instant now = Instant.now();
 

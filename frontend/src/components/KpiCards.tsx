@@ -3,11 +3,19 @@ import { ShieldCheck, AlertOctagon, CheckCircle2, Activity, ArrowUpRight, Sparkl
 import { AuditRecordSummary } from '../types/audit';
 import { TiltCard } from './TiltCard';
 
+export type KpiFilter = 'ALL' | 'APPROVED' | 'WARNING' | 'CRITICAL' | 'RISKS';
+
 interface KpiCardsProps {
   audits: AuditRecordSummary[];
+  activeFilter: KpiFilter;
+  onFilterSelect: (filter: KpiFilter) => void;
 }
 
-export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
+export const KpiCards: React.FC<KpiCardsProps> = ({
+  audits,
+  activeFilter,
+  onFilterSelect,
+}) => {
   const totalAudits = audits.length;
 
   const auditsWithScore = audits.filter((a) => a.intentMatchScore !== null);
@@ -28,12 +36,22 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
   const approvalRate =
     totalAudits > 0 ? Math.round((approvedAudits / totalAudits) * 100) : 100;
 
+  const handleCardClick = (filter: KpiFilter) => {
+    const nextFilter = filter !== 'ALL' && activeFilter === filter ? 'ALL' : filter;
+    onFilterSelect(nextFilter);
+  };
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8 w-full">
       {/* 1. PR Gate Approval Rate (Mint Emerald Accent) */}
       <TiltCard
+        onClick={() => handleCardClick('APPROVED')}
         glowColor="rgba(16, 185, 129, 0.22)"
-        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-emerald-500/40 relative overflow-hidden"
+        className={`p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border rounded-2xl shadow-sm hover:border-emerald-500/40 relative overflow-hidden ${
+          activeFilter === 'APPROVED'
+            ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+            : 'border-slate-200/90 dark:border-slate-800/90'
+        }`}
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -62,8 +80,13 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 2. Avg Intent Match Score (Arctic Cyan / Seafoam Accent) */}
       <TiltCard
+        onClick={() => handleCardClick('WARNING')}
         glowColor="rgba(6, 182, 212, 0.22)"
-        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-cyan-500/40 relative overflow-hidden"
+        className={`p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border rounded-2xl shadow-sm hover:border-cyan-500/40 relative overflow-hidden ${
+          activeFilter === 'WARNING'
+            ? 'border-cyan-500 ring-2 ring-cyan-500/30'
+            : 'border-slate-200/90 dark:border-slate-800/90'
+        }`}
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -105,8 +128,13 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 3. Flagged Integrity Risks (Soft Coral / Rose Accent) */}
       <TiltCard
+        onClick={() => handleCardClick('RISKS')}
         glowColor="rgba(244, 63, 94, 0.22)"
-        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-rose-500/40 relative overflow-hidden"
+        className={`p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border rounded-2xl shadow-sm hover:border-rose-500/40 relative overflow-hidden ${
+          activeFilter === 'RISKS'
+            ? 'border-rose-500 ring-2 ring-rose-500/30'
+            : 'border-slate-200/90 dark:border-slate-800/90'
+        }`}
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -134,8 +162,13 @@ export const KpiCards: React.FC<KpiCardsProps> = ({ audits }) => {
 
       {/* 4. Total PRs Audited (Warm Amber / Tangerine Accent) */}
       <TiltCard
+        onClick={() => handleCardClick('ALL')}
         glowColor="rgba(245, 158, 11, 0.22)"
-        className="p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-sm hover:border-amber-500/40 relative overflow-hidden"
+        className={`p-5 sm:p-6 bg-white/95 dark:bg-slate-900/90 border rounded-2xl shadow-sm hover:border-amber-500/40 relative overflow-hidden ${
+          activeFilter === 'ALL'
+            ? 'border-amber-500/50'
+            : 'border-slate-200/90 dark:border-slate-800/90'
+        }`}
       >
         <div className="flex items-center justify-between mb-3.5">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">

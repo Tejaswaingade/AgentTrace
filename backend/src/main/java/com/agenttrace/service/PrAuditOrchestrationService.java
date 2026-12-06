@@ -57,6 +57,20 @@ public class PrAuditOrchestrationService {
     @Async
     @Transactional
     public CompletableFuture<Void> orchestrateAudit(UUID auditRecordId, String repositoryName, int pullRequestNumber) {
+        return runAuditPipeline(auditRecordId, repositoryName, pullRequestNumber, null);
+    }
+
+    /**
+     * Asynchronously processes a pull request audit, optionally using an inline diff
+     * (used by local CLI webhook simulation scripts when PR does not exist on GitHub).
+     */
+    @Async
+    @Transactional
+    public CompletableFuture<Void> orchestrateAudit(UUID auditRecordId, String repositoryName, int pullRequestNumber, String inlineDiff) {
+        return runAuditPipeline(auditRecordId, repositoryName, pullRequestNumber, inlineDiff);
+    }
+
+    private CompletableFuture<Void> runAuditPipeline(UUID auditRecordId, String repositoryName, int pullRequestNumber, String inlineDiff) {
         log.info("Starting asynchronous PR audit orchestration for AuditRecord ID: {}, repo='{}', PR #{}",
                 auditRecordId, repositoryName, pullRequestNumber);
 
@@ -71,9 +85,12 @@ public class PrAuditOrchestrationService {
         auditRecordRepository.save(auditRecord);
 
         try {
-            // 1. Fetch raw PR diff from GitHub
-            String rawDiff = diffService.fetchPrDiff(repositoryName, pullRequestNumber, null);
-            log.info("Fetched diff for {} #{} (length: {} chars)", repositoryName, pullRequestNumber, rawDiff.length());
+            // 1. Use inline simulated diff if provided, otherwise fetch raw PR diff from GitHub
+            String rawDiff = (inlineDiff != null && !inlineDiff.isBlank())
+                    ? inlineDiff
+                    : diffService.fetchPrDiff(repositoryName, pullRequestNumber, null);
+            log.info("Loaded diff for {} #{} (length: {} chars, inline={})",
+                    repositoryName, pullRequestNumber, rawDiff.length(), inlineDiff != null && !inlineDiff.isBlank());
 
             // 2. Parse diff into file chunks
             List<DiffFileChunk> chunks = diffService.parseDiff(rawDiff);

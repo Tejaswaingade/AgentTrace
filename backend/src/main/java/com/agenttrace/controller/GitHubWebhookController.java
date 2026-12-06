@@ -182,7 +182,7 @@ public class GitHubWebhookController {
         AuditRecord savedRecord = auditRecordRepository.save(auditRecord);
 
         // 6. Trigger asynchronous PR audit orchestration (diff fetch, AST analysis, risk scoring)
-        orchestrationService.orchestrateAudit(savedRecord.getId(), repoName, prNumber);
+        orchestrationService.orchestrateAudit(savedRecord.getId(), repoName, prNumber, payload.simulatedDiff());
 
         log.info("Successfully ingested webhook for repo='{}', PR #{} (SHA: {}). Created audit record UUID: {}",
                 repoName, prNumber, commitSha, savedRecord.getId());

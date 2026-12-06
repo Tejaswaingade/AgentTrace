@@ -11,8 +11,16 @@ public record GitHubPullRequestPayload(
     @JsonProperty("action") String action,
     @JsonProperty("number") Integer number,
     @JsonProperty("pull_request") PullRequestDetails pullRequest,
-    @JsonProperty("repository") RepositoryDetails repository
+    @JsonProperty("repository") RepositoryDetails repository,
+    @JsonProperty("simulated_diff") String simulatedDiff
 ) {
+    public GitHubPullRequestPayload(
+            String action,
+            Integer number,
+            PullRequestDetails pullRequest,
+            RepositoryDetails repository) {
+        this(action, number, pullRequest, repository, null);
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record PullRequestDetails(
