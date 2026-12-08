@@ -15,10 +15,13 @@ import com.agenttrace.repository.ClassModificationRepository;
 import com.agenttrace.config.DatabaseSeeder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,7 +48,10 @@ public class AuditRecordController {
     private final AuditRecordRepository auditRecordRepository;
     private final ClassModificationRepository classModificationRepository;
     private final AuditRiskFindingRepository auditRiskFindingRepository;
-    private final DatabaseSeeder databaseSeeder;
+    private final ObjectProvider<DatabaseSeeder> databaseSeederProvider;
+
+    @Value("${agenttrace.demo.enabled:false}")
+    private boolean demoEnabled;
 
     /**
      * Retrieve a paginated list of all PR audit records.
@@ -129,17 +135,28 @@ public class AuditRecordController {
      */
     @PostMapping("/seed")
     public ResponseEntity<String> seedDemoData() {
+        if (!demoEnabled) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("Demo seed endpoint is disabled when agenttrace.demo.enabled=false");
+        }
+        DatabaseSeeder seeder = databaseSeederProvider.getIfAvailable();
+        if (seeder == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body("DatabaseSeeder bean is not active");
+        }
         log.info("Manual clean & seed requested via /api/audits/seed");
-        databaseSeeder.cleanAndSeedDemoData();
+        seeder.cleanAndSeedDemoData();
         return ResponseEntity.ok("Demo PR audit records seeded successfully. Total records: " + auditRecordRepository.count());
     }
 
     /**
-     * Simulate an incoming PR webhook event and immediately create a full audit in PostgreSQL
-     * with AST class modifications and flagged risk findings.
+     * Simulate an incoming PR webhook event when demo mode is explicitly enabled.
      */
     @PostMapping("/simulate")
     public ResponseEntity<AuditRecordDetailDto> simulateAudit(@RequestBody Map<String, Object> req) {
+        if (!demoEnabled) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         String repo = (String) req.getOrDefault("repositoryName", "Tejaswaingade/AgentTrace");
         int prNum = req.containsKey("pullRequestNumber") ? Integer.parseInt(req.get("pullRequestNumber").toString()) : 105;
         String title = (String) req.getOrDefault("prTitle", "feat(billing): add automated tax calculation endpoint");

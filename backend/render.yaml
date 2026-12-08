@@ -25,8 +25,12 @@ services:
         sync: false
 
       # GitHub Webhook HMAC-SHA256 secret key
-      - key: WEBHOOK_SECRET
+      - key: GITHUB_WEBHOOK_SECRET
         generateValue: true
+
+      # Disable demo seed/simulate endpoints in production
+      - key: DEMO_MODE_ENABLED
+        value: "false"
 
       # GitHub Personal Access Token (for fetching PR diffs and publishing review comments)
       - key: GITHUB_TOKEN
@@ -34,6 +38,10 @@ services:
 
       # Google Gemini 1.5 Flash API Key (Free tier at https://aistudio.google.com/)
       - key: GEMINI_API_KEY
+        sync: false
+
+      # Groq Llama 3.3 70B API Key (optional fallback)
+      - key: GROQ_API_KEY
         sync: false
 
       # Activate production profile with Hikari connection pool tuning for free serverless DBs

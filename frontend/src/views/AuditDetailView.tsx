@@ -55,30 +55,14 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
 
   const badge = getScoreBadge();
 
-  // Identify demo / simulated PR records vs real live webhook PRs
-  const DEMO_COMMIT_SHAS = new Set([
-    '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
-    '8d92b23456789abcdef0123456789abcdef01235',
-    '7c92b23456789abcdef0123456789abcdef01234',
-    '2a55f89901abcdef1234567890abcdef12345678',
-  ]);
+  const isSimulated = Boolean(audit.commitSha && audit.commitSha.endsWith('simulated'));
 
-  const isFictionalDemoRepo = audit.repositoryName === 'fintech-gateway/payment-processor';
-
-  const isDemoPr =
-    Boolean(audit.commitSha && (audit.commitSha.endsWith('simulated') || DEMO_COMMIT_SHAS.has(audit.commitSha))) ||
-    isFictionalDemoRepo ||
-    audit.id.startsWith('sim-') ||
-    audit.id.startsWith('audit-demo-');
-
-  // Prevent 404 on GitHub: Demo/simulated PRs are generated locally for simulation testing.
-  // Real PRs created on GitHub route directly to /pull/{number}.
   const targetRepo =
-    !isFictionalDemoRepo && audit.repositoryName && audit.repositoryName.includes('/')
+    audit.repositoryName && audit.repositoryName.includes('/')
       ? audit.repositoryName
       : 'Tejaswaingade/AgentTrace';
 
-  const githubPrUrl = isDemoPr
+  const githubPrUrl = isSimulated
     ? `https://github.com/${targetRepo}/pulls`
     : `https://github.com/${targetRepo}/pull/${audit.pullRequestNumber}`;
 
@@ -186,13 +170,13 @@ ${
             target="_blank"
             rel="noopener noreferrer"
             title={
-              isDemoPr
-                ? `Demo PR #${audit.pullRequestNumber} (not yet on GitHub). Opens ${targetRepo} Pull Requests on GitHub`
+              isSimulated
+                ? `Simulated PR #${audit.pullRequestNumber}. Opens ${targetRepo} Pull Requests on GitHub`
                 : `View PR #${audit.pullRequestNumber} on GitHub`
             }
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors shadow-sm"
           >
-            <span>{isDemoPr ? 'View Repo PRs' : 'View on GitHub'}</span>
+            <span>{isSimulated ? 'View Repo PRs' : 'View on GitHub'}</span>
             <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
           </a>
         </div>
@@ -208,12 +192,12 @@ ${
                 {audit.repositoryName} #{audit.pullRequestNumber}
               </span>
 
-              {isDemoPr && (
+              {isSimulated && (
                 <span
                   className="inline-flex items-center gap-1 font-sans text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-lg shadow-sm"
-                  title="This is a seeded demo audit record for simulation testing. Real PRs arrive live via GitHub Webhooks."
+                  title="This is a simulated audit record. Real PRs arrive live via GitHub Webhooks."
                 >
-                  Demo Simulation Telemetry
+                  Simulated Telemetry
                 </span>
               )}
 

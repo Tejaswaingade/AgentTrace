@@ -34,7 +34,9 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
   ).length;
 
   const approvalRate =
-    totalAudits > 0 ? Math.round((approvedAudits / totalAudits) * 100) : 100;
+    totalAudits > 0 ? Math.round((approvedAudits / totalAudits) * 100) : 0;
+
+  const hasScoredAudits = auditsWithScore.length > 0;
 
   const handleCardClick = (filter: KpiFilter) => {
     const nextFilter = filter !== 'ALL' && activeFilter === filter ? 'ALL' : filter;
@@ -73,7 +75,7 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
         <div className="mt-4 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
             className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 rounded-full transition-all duration-700 shadow-sm"
-            style={{ width: `${Math.max(8, approvalRate)}%` }}
+            style={{ width: `${approvalRate}%` }}
           ></div>
         </div>
       </TiltCard>
@@ -102,26 +104,30 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
           </span>
           <span
             className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-              avgScore >= 80
+              !hasScoredAudits
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                : avgScore >= 80
                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
                 : avgScore >= 60
                 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
                 : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
             }`}
           >
-            {avgScore >= 80 ? 'Verified' : avgScore >= 60 ? 'Scope Drift' : 'Blocked'}
+            {!hasScoredAudits ? 'No Data' : avgScore >= 80 ? 'Verified' : avgScore >= 60 ? 'Scope Drift' : 'Blocked'}
           </span>
         </div>
         <div className="mt-4 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-700 ${
-              avgScore >= 80
+              !hasScoredAudits
+                ? 'bg-slate-300 dark:bg-slate-700'
+                : avgScore >= 80
                 ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
                 : avgScore >= 60
                 ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
                 : 'bg-gradient-to-r from-rose-500 to-red-400'
             }`}
-            style={{ width: `${Math.max(5, avgScore)}%` }}
+            style={{ width: `${hasScoredAudits ? avgScore : 0}%` }}
           ></div>
         </div>
       </TiltCard>
@@ -155,7 +161,7 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
         <div className="mt-4 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
             className="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-500"
-            style={{ width: `${Math.min(100, Math.max(5, totalFlaggedRisks * 20))}%` }}
+            style={{ width: `${totalFlaggedRisks > 0 ? Math.min(100, Math.max(8, totalFlaggedRisks * 20)) : 0}%` }}
           ></div>
         </div>
       </TiltCard>
@@ -187,7 +193,10 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
           </span>
         </div>
         <div className="mt-4 h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-amber-500 via-orange-400 to-emerald-400 rounded-full w-full"></div>
+          <div
+            className="h-full bg-gradient-to-r from-amber-500 via-orange-400 to-emerald-400 rounded-full transition-all duration-500"
+            style={{ width: `${totalAudits > 0 ? Math.min(100, Math.max(10, totalAudits * 10)) : 0}%` }}
+          ></div>
         </div>
       </TiltCard>
     </div>

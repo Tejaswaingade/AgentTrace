@@ -11,9 +11,7 @@ import {
   Copy,
   Check,
   Sparkles,
-  Zap,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { AuditRecordSummary, AuditStatus } from '../types/audit';
 import type { KpiFilter } from '../components/KpiCards';
 
@@ -25,7 +23,6 @@ interface PrAuditsListProps {
   onPageChange: (page: number) => void;
   onSelectAudit: (audit: AuditRecordSummary) => void;
   isLoading: boolean;
-  onSeedDemo?: () => void;
   statusFilter: KpiFilter;
   onStatusFilterChange: (filter: KpiFilter) => void;
 }
@@ -38,7 +35,6 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
   onPageChange,
   onSelectAudit,
   isLoading,
-  onSeedDemo,
   statusFilter,
   onStatusFilterChange,
 }) => {
@@ -138,16 +134,6 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
           </span>
         );
     }
-  };
-
-  const handleSeedClick = () => {
-    confetti({
-      particleCount: 50,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#10B981', '#06B6D4', '#F59E0B'],
-    });
-    if (onSeedDemo) onSeedDemo();
   };
 
   return (
@@ -288,17 +274,8 @@ export const PrAuditsList: React.FC<PrAuditsListProps> = ({
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {searchTerm || statusFilter !== 'ALL'
                         ? 'Try clearing your search query or switching the status filter.'
-                        : 'Your database is fresh and ready. Click below to instantly load enterprise PR audits.'}
+                        : 'No pull request audits recorded yet. Connect a GitHub repository webhook to start auditing live pull requests.'}
                     </p>
-                    <div className="pt-2 flex justify-center">
-                      <button
-                        onClick={handleSeedClick}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-                      >
-                        <Zap className="w-4 h-4" />
-                        <span>Populate Enterprise Demo Audits</span>
-                      </button>
-                    </div>
                   </div>
                 </td>
               </tr>

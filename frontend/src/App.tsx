@@ -3,18 +3,16 @@ import { Navbar } from './components/Navbar';
 import { KpiCards, KpiFilter } from './components/KpiCards';
 import { PrAuditsList } from './views/PrAuditsList';
 import { AuditDetailView } from './views/AuditDetailView';
-import { SimulateWebhookModal } from './components/SimulateWebhookModal';
 import { GsdMissionControlModal } from './components/GsdMissionControlModal';
 import { WebhookSetupModal } from './components/WebhookSetupModal';
 import { HolographicShield3D } from './components/HolographicShield3D';
 import { useAudits } from './hooks/useAudits';
 import { useAuditDetail } from './hooks/useAuditDetail';
 import { AuditRecordSummary } from './types/audit';
-import { ShieldCheck, Zap, Sparkles, Terminal } from 'lucide-react';
+import { ShieldCheck, Zap, Terminal } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
-  const [isSimulatorOpen, setIsSimulatorOpen] = useState<boolean>(false);
   const [isGsdModalOpen, setIsGsdModalOpen] = useState<boolean>(false);
   const [isWebhookModalOpen, setIsWebhookModalOpen] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<KpiFilter>('ALL');
@@ -56,7 +54,6 @@ export const App: React.FC = () => {
     isLoading: isAuditsLoading,
     backendOnline,
     refetch,
-    seedDemoData,
     setPage,
     selectedRepo,
     setSelectedRepo,
@@ -81,7 +78,7 @@ export const App: React.FC = () => {
       ? Math.round(
           audits.reduce((acc, a) => acc + (a.intentMatchScore || 0), 0) / audits.length
         )
-      : 94;
+      : 0;
 
   return (
     <div
@@ -95,11 +92,9 @@ export const App: React.FC = () => {
       <Navbar
         backendOnline={backendOnline}
         onRefresh={refetch}
-        onSeedDemo={seedDemoData}
         onOpenGsd={() => setIsGsdModalOpen(true)}
         onOpenWebhookSetup={() => setIsWebhookModalOpen(true)}
         isLoading={isAuditsLoading}
-        onOpenSimulator={() => setIsSimulatorOpen(true)}
         selectedRepo={selectedRepo}
         onSelectRepo={setSelectedRepo}
         repositories={repositories}
@@ -158,14 +153,6 @@ export const App: React.FC = () => {
                       <span>Open GSD Cockpit</span>
                     </button>
 
-                    <button
-                      onClick={seedDemoData}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm transition-all cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Reset Demo Telemetry</span>
-                    </button>
-
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1">
                       <ShieldCheck className="w-4 h-4 text-emerald-500" />
                       <span>Zero Context-Rot Architecture</span>
@@ -200,7 +187,6 @@ export const App: React.FC = () => {
                 onPageChange={setPage}
                 onSelectAudit={handleSelectAudit}
                 isLoading={isAuditsLoading}
-                onSeedDemo={seedDemoData}
                 statusFilter={statusFilter}
                 onStatusFilterChange={setStatusFilter}
               />
@@ -208,13 +194,6 @@ export const App: React.FC = () => {
           </div>
         )}
       </main>
-
-      {/* Webhook Simulator Modal */}
-      <SimulateWebhookModal
-        isOpen={isSimulatorOpen}
-        onClose={() => setIsSimulatorOpen(false)}
-        onTriggered={refetch}
-      />
 
       {/* GitHub Live Webhook Gateway Setup Modal */}
       <WebhookSetupModal

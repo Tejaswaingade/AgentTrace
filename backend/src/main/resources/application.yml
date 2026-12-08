@@ -4,11 +4,13 @@ server:
 spring:
   application:
     name: agenttrace-backend
+  config:
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   datasource:
     url: "${DATABASE_URL:jdbc:postgresql://localhost:5432/agenttrace}"
     driver-class-name: org.postgresql.Driver
     username: "${DATABASE_USERNAME:postgres}"
-    password: "${DATABASE_PASSWORD:Tejas@270711}"
+    password: "${DATABASE_PASSWORD:}"
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
@@ -23,6 +25,8 @@ spring:
             non_contextual_creation: true
 
 agenttrace:
+  demo:
+    enabled: "${DEMO_MODE_ENABLED:false}"
   cors:
     allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000}"
   github:

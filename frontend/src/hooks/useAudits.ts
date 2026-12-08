@@ -11,7 +11,6 @@ export interface UseAuditsReturn {
   error: string | null;
   backendOnline: boolean;
   refetch: () => Promise<void>;
-  seedDemoData: () => Promise<void>;
   setPage: (page: number) => void;
   selectedRepo: string;
   setSelectedRepo: (repo: string) => void;
@@ -25,10 +24,7 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
   const [error, setError] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
   const [selectedRepo, setSelectedRepo] = useState<string>('');
-  const [allRepos, setAllRepos] = useState<string[]>([
-    'Tejaswaingade/AgentTrace',
-    'fintech-gateway/payment-processor',
-  ]);
+  const [allRepos, setAllRepos] = useState<string[]>([]);
 
   const fetchAudits = useCallback(async () => {
     setIsLoading(true);
@@ -60,18 +56,6 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
     }
   }, [currentPage, pageSize, selectedRepo]);
 
-  const seedDemoData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      await auditApi.seedAudits();
-      await fetchAudits();
-    } catch (err) {
-      console.error('Failed to seed demo audits:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fetchAudits]);
-
   useEffect(() => {
     fetchAudits();
   }, [fetchAudits]);
@@ -95,7 +79,6 @@ export function useAudits(initialPage = 0, pageSize = 20): UseAuditsReturn {
     error,
     backendOnline,
     refetch: fetchAudits,
-    seedDemoData,
     setPage: setCurrentPage,
     selectedRepo,
     setSelectedRepo,

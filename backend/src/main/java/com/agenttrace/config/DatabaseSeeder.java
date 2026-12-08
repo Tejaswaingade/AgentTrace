@@ -13,6 +13,7 @@ import com.agenttrace.repository.ClassModificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "agenttrace.demo.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DatabaseSeeder implements CommandLineRunner {
 
@@ -48,6 +50,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
     }
 
+    @Transactional
     public void cleanAndSeedDemoData() {
         auditRiskFindingRepository.deleteAll();
         classModificationRepository.deleteAll();
@@ -55,6 +58,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedDemoData();
     }
 
+    @Transactional
     public void seedDemoData() {
         Instant now = Instant.now();
 

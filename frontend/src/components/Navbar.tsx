@@ -2,24 +2,19 @@ import React from 'react';
 import {
   Shield,
   RefreshCw,
-  PlayCircle,
   GitPullRequest,
   Sun,
   Moon,
-  Sparkles,
   Zap,
   Radio,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 
 interface NavbarProps {
   backendOnline: boolean;
   onRefresh: () => void;
   isLoading: boolean;
-  onOpenSimulator: () => void;
   onOpenGsd: () => void;
   onOpenWebhookSetup: () => void;
-  onSeedDemo: () => void;
   selectedRepo: string;
   onSelectRepo: (repo: string) => void;
   repositories: string[];
@@ -31,25 +26,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   backendOnline,
   onRefresh,
   isLoading,
-  onOpenSimulator,
   onOpenGsd,
   onOpenWebhookSetup,
-  onSeedDemo,
   selectedRepo,
   onSelectRepo,
   repositories,
   isDark,
   onToggleTheme,
 }) => {
-  const triggerSeedWithConfetti = () => {
-    confetti({
-      particleCount: 45,
-      spread: 60,
-      origin: { y: 0.15 },
-      colors: ['#10B981', '#06B6D4', '#F59E0B'],
-    });
-    onSeedDemo();
-  };
 
   return (
     <header className="border-b border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-[#0A0D14]/95 backdrop-blur-md sticky top-0 z-40 w-full transition-colors shadow-sm">
@@ -105,16 +89,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Quick Seed Demo PRs Button */}
-          <button
-            onClick={triggerSeedWithConfetti}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold shadow-sm transition-all shrink-0 cursor-pointer"
-            title="Seed rich enterprise PR audits"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-            <span className="hidden sm:inline">Load Demo PRs</span>
-          </button>
-
           {/* Webhook Setup Button */}
           <button
             onClick={onOpenWebhookSetup}
@@ -140,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               ></span>
             </span>
             <span className="font-bold">
-              {backendOnline ? 'Spring Boot Live' : 'Demo Mode'}
+              {backendOnline ? 'Spring Boot Live' : 'Backend Offline'}
             </span>
           </div>
 
@@ -165,15 +139,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Refresh audits"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-500' : ''}`} />
-          </button>
-
-          {/* Simulate Webhook Button */}
-          <button
-            onClick={onOpenSimulator}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 text-white text-xs font-black shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all cursor-pointer shrink-0"
-          >
-            <PlayCircle className="w-4 h-4" />
-            <span className="whitespace-nowrap">Simulate PR</span>
           </button>
         </div>
       </div>
