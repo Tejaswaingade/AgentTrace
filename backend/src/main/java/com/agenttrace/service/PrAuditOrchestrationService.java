@@ -114,29 +114,30 @@ public class PrAuditOrchestrationService {
             );
 
             // 6. Persist AuditRiskFinding records
+            java.util.List<AuditRiskFinding> savedFindings = new java.util.ArrayList<>();
             if (aiResponse.findings() != null) {
                 for (RiskFindingDto dto : aiResponse.findings()) {
                     AuditRiskFinding finding = AuditRiskFinding.builder()
                             .auditRecord(auditRecord)
+                            .ruleId(resolveRuleId(dto))
                             .severity(dto.severity())
                             .category(dto.category())
                             .filePath(dto.filePath())
                             .lineNumber(dto.lineNumber())
                             .description(dto.description())
                             .codeSnippet(dto.codeSnippet())
+                            .status(com.agenttrace.entity.FindingStatus.OPEN)
                             .build();
-                    auditRiskFindingRepository.save(finding);
+                    savedFindings.add(auditRiskFindingRepository.save(finding));
                 }
             }
 
-            // 7. Calculate total flagged risks and update AuditRecord to COMPLETED
-            int flaggedRisks = 0;
-            if (aiResponse.findings() != null) {
-                flaggedRisks = (int) aiResponse.findings().stream()
-                        .filter(f -> f.severity() == RiskSeverity.CRITICAL || f.severity() == RiskSeverity.WARNING)
-                        .count();
-            }
-            if (flaggedRisks == 0 && analysisResult.totalFlaggedRisks() > 0) {
+            // 7. Calculate total flagged OPEN risks and update AuditRecord to COMPLETED
+            int flaggedRisks = (int) savedFindings.stream()
+                    .filter(f -> f.getStatus() != com.agenttrace.entity.FindingStatus.ACCEPTED)
+                    .filter(f -> f.getSeverity() == RiskSeverity.CRITICAL || f.getSeverity() == RiskSeverity.WARNING)
+                    .count();
+            if (flaggedRisks == 0 && savedFindings.isEmpty() && analysisResult.totalFlaggedRisks() > 0) {
                 flaggedRisks = analysisResult.totalFlaggedRisks();
             }
 
@@ -172,5 +173,30 @@ public class PrAuditOrchestrationService {
         }
 
         return CompletableFuture.completedFuture(null);
+    }
+
+    private String resolveRuleId(RiskFindingDto dto) {
+        if (dto.ruleId() != null && !dto.ruleId().isBlank()) {
+            return dto.ruleId().trim().toUpperCase();
+        }
+        String desc = dto.description() != null ? dto.description().toLowerCase() : "";
+        String file = dto.filePath() != null ? dto.filePath().toLowerCase() : "";
+
+        if (desc.contains("securityconfig") || desc.contains("permitall") || desc.contains("csrf")) {
+            return "AT004";
+        }
+        if (desc.contains("sibling") || desc.contains("endpoint without authorization")) {
+            return "AT003";
+        }
+        if (desc.contains("@preauthorize") || desc.contains("@transactional") || desc.contains("@secured") || desc.contains("annotation")) {
+            return "AT001";
+        }
+        if (dto.category() == com.agenttrace.entity.RiskCategory.DROPPED_ERROR_BOUNDARY || desc.contains("requirenonnull") || desc.contains("null check") || desc.contains("try-catch")) {
+            return "AT002";
+        }
+        if (dto.category() == com.agenttrace.entity.RiskCategory.UNREQUESTED_SCOPE_CREEP || file.endsWith(".yml") || file.endsWith(".yaml") || file.endsWith(".xml")) {
+            return "AT005";
+        }
+        return dto.category() == com.agenttrace.entity.RiskCategory.ARCHITECTURAL_VIOLATION ? "AT001" : "AT005";
     }
 }

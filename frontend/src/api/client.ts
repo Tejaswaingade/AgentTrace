@@ -1,5 +1,10 @@
 import axios from 'axios';
-import { AuditRecordDetail, AuditRecordSummary, PageResponse } from '../types/audit';
+import {
+  AcceptedApproval,
+  AuditRecordDetail,
+  AuditRecordSummary,
+  PageResponse,
+} from '../types/audit';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -91,6 +96,20 @@ export const auditApi = {
         timestamp: new Date().toISOString(),
         error: err?.message || 'Network unreachable',
       };
+    }
+  },
+
+  /**
+   * Fetch accepted risk approvals from GET /api/approvals
+   */
+  async getApprovals(repoName?: string): Promise<AcceptedApproval[]> {
+    try {
+      const params = repoName ? { repo: repoName } : undefined;
+      const response = await apiClient.get<AcceptedApproval[]>('/approvals', { params });
+      return response.data || [];
+    } catch (err) {
+      console.error('Failed to fetch accepted risk approvals:', err);
+      return [];
     }
   },
 };

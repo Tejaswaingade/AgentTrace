@@ -1,21 +1,16 @@
 package com.agenttrace.service;
 
 import com.agenttrace.config.AgentTraceProperties;
+import com.agenttrace.core.parser.UnifiedDiffParser;
 import com.agenttrace.dto.DiffFileChunk;
 import com.agenttrace.entity.ChangeType;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
-import okhttp3.ResponseBody;
 import org.springframework.stereotype.Service;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.StringReader;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -104,6 +99,8 @@ public class GitHubDiffService {
         return "";
     }
 
+    private static final UnifiedDiffParser DIFF_PARSER = new UnifiedDiffParser();
+
     /**
      * Parses a raw multi-file unified git diff into structured per-file chunks.
      *
@@ -111,95 +108,13 @@ public class GitHubDiffService {
      * @return List of parsed DiffFileChunk objects
      */
     public List<DiffFileChunk> parseDiff(String rawDiff) {
-        if (rawDiff == null || rawDiff.isBlank()) {
-            return Collections.emptyList();
-        }
-
-        List<DiffFileChunk> chunks = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new StringReader(rawDiff))) {
-            String line;
-            String currentFilePath = null;
-            ChangeType currentChangeType = ChangeType.MODIFIED;
-            StringBuilder oldContentBuilder = new StringBuilder();
-            StringBuilder newContentBuilder = new StringBuilder();
-            boolean inHunk = false;
-
-            while ((line = reader.readLine()) != null) {
-                if (line.startsWith("diff --git ")) {
-                    // Flush previous chunk if exists
-                    if (currentFilePath != null) {
-                        chunks.add(DiffFileChunk.builder()
-                                .filePath(currentFilePath)
-                                .changeType(currentChangeType)
-                                .oldContentDelta(oldContentBuilder.toString())
-                                .newContentDelta(newContentBuilder.toString())
-                                .build());
-                    }
-
-                    // Reset state for new file
-                    currentFilePath = extractFilePath(line);
-                    currentChangeType = ChangeType.MODIFIED;
-                    oldContentBuilder = new StringBuilder();
-                    newContentBuilder = new StringBuilder();
-                    inHunk = false;
-                } else if (line.startsWith("new file mode")) {
-                    currentChangeType = ChangeType.ADDED;
-                } else if (line.startsWith("deleted file mode")) {
-                    currentChangeType = ChangeType.DELETED;
-                } else if (line.startsWith("--- ")) {
-                    if (line.contains("/dev/null")) {
-                        currentChangeType = ChangeType.ADDED;
-                    }
-                } else if (line.startsWith("+++ ")) {
-                    if (line.contains("/dev/null")) {
-                        currentChangeType = ChangeType.DELETED;
-                    } else if (line.length() > 6) {
-                        String bPath = line.substring(4).trim();
-                        if (bPath.startsWith("b/")) {
-                            currentFilePath = bPath.substring(2);
-                        }
-                    }
-                } else if (line.startsWith("@@")) {
-                    inHunk = true;
-                } else if (inHunk) {
-                    if (line.startsWith("+")) {
-                        newContentBuilder.append(line.substring(1)).append("\n");
-                    } else if (line.startsWith("-")) {
-                        oldContentBuilder.append(line.substring(1)).append("\n");
-                    } else if (line.startsWith(" ")) {
-                        String contextLine = line.substring(1);
-                        oldContentBuilder.append(contextLine).append("\n");
-                        newContentBuilder.append(contextLine).append("\n");
-                    }
-                }
-            }
-
-            // Flush final chunk
-            if (currentFilePath != null) {
-                chunks.add(DiffFileChunk.builder()
-                        .filePath(currentFilePath)
-                        .changeType(currentChangeType)
-                        .oldContentDelta(oldContentBuilder.toString())
-                        .newContentDelta(newContentBuilder.toString())
-                        .build());
-            }
-        } catch (IOException e) {
-            log.error("Error parsing git diff: {}", e.getMessage(), e);
-        }
-
-        return chunks;
-    }
-
-    private String extractFilePath(String diffGitLine) {
-        // Line format: "diff --git a/path/to/File.java b/path/to/File.java"
-        String[] parts = diffGitLine.split(" ");
-        if (parts.length >= 4) {
-            String bPath = parts[3];
-            if (bPath.startsWith("b/")) {
-                return bPath.substring(2);
-            }
-            return bPath;
-        }
-        return "unknown/file";
+        return DIFF_PARSER.parse(rawDiff).stream()
+                .map(c -> DiffFileChunk.builder()
+                        .filePath(c.filePath())
+                        .changeType(ChangeType.valueOf(c.changeType().name()))
+                        .oldContentDelta(c.oldContent())
+                        .newContentDelta(c.newContent())
+                        .build())
+                .toList();
     }
 }

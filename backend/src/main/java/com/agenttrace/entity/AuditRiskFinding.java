@@ -62,6 +62,9 @@ public class AuditRiskFinding implements Serializable {
     @JoinColumn(name = "audit_record_id", nullable = false)
     private AuditRecord auditRecord;
 
+    @Column(name = "rule_id", length = 32)
+    private String ruleId;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "severity", nullable = false, length = 32)
@@ -71,6 +74,21 @@ public class AuditRiskFinding implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 64)
     private RiskCategory category;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 24)
+    @Builder.Default
+    private FindingStatus status = FindingStatus.OPEN;
+
+    @Column(name = "accepted_by", length = 128)
+    private String acceptedBy;
+
+    @Column(name = "accepted_at")
+    private Instant acceptedAt;
+
+    @Column(name = "acceptance_reason", length = 1000)
+    private String acceptanceReason;
 
     @Column(name = "file_path", length = 1000)
     private String filePath;
@@ -94,6 +112,9 @@ public class AuditRiskFinding implements Serializable {
     protected void onCreate() {
         if (createdAt == null) {
             createdAt = Instant.now();
+        }
+        if (status == null) {
+            status = FindingStatus.OPEN;
         }
     }
 }

@@ -1,16 +1,20 @@
 # =================================================================
-# Stage 1: Build JAR using Maven and Eclipse Temurin JDK 21 Alpine
+# Stage 1: Build multi-module JAR using Maven and Eclipse Temurin JDK 21 Alpine
 # =================================================================
 FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /workspace
 
-# Cache Maven dependencies by copying pom.xml first
+# Copy root & module manifests first to cache dependencies
 COPY pom.xml .
-RUN mvn dependency:go-offline -B || true
+COPY core/pom.xml ./core/pom.xml
+COPY cli/pom.xml ./cli/pom.xml
+COPY backend/pom.xml ./backend/pom.xml
+RUN mvn -pl backend -am dependency:go-offline -B || true
 
-# Copy source code and build production artifact
-COPY src ./src
-RUN mvn clean package -DskipTests -B
+# Copy core and backend sources and build executable Spring Boot JAR
+COPY core/src ./core/src
+COPY backend/src ./backend/src
+RUN mvn -pl backend -am clean package -DskipTests -B
 
 # =================================================================
 # Stage 2: Minimal Production JRE Runtime
@@ -22,7 +26,7 @@ WORKDIR /app
 RUN addgroup -S agenttrace && adduser -S agenttrace -G agenttrace
 
 # Copy executable jar from builder stage
-COPY --from=builder /workspace/target/*.jar /app/agenttrace-backend.jar
+COPY --from=builder /workspace/backend/target/*.jar /app/agenttrace-backend.jar
 RUN chown -R agenttrace:agenttrace /app
 
 USER agenttrace

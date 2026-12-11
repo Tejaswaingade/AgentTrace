@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { KpiCards, KpiFilter } from './components/KpiCards';
 import { PrAuditsList } from './views/PrAuditsList';
 import { AuditDetailView } from './views/AuditDetailView';
+import { AcceptedRisksView } from './views/AcceptedRisksView';
 import { GsdMissionControlModal } from './components/GsdMissionControlModal';
 import { WebhookSetupModal } from './components/WebhookSetupModal';
 import { HolographicShield3D } from './components/HolographicShield3D';
@@ -13,6 +14,7 @@ import { ShieldCheck, Zap, Terminal } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'audits' | 'approvals'>('audits');
   const [isGsdModalOpen, setIsGsdModalOpen] = useState<boolean>(false);
   const [isWebhookModalOpen, setIsWebhookModalOpen] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<KpiFilter>('ALL');
@@ -100,6 +102,11 @@ export const App: React.FC = () => {
         repositories={repositories}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setSelectedAuditId(null);
+        }}
       />
 
       {/* Main Container */}
@@ -110,6 +117,15 @@ export const App: React.FC = () => {
             audit={selectedAudit}
             onBack={handleBack}
             isLoading={isDetailLoading}
+          />
+        ) : activeTab === 'approvals' ? (
+          <AcceptedRisksView
+            selectedRepo={selectedRepo}
+            repositories={repositories}
+            onSelectAuditId={(auditId) => {
+              setSelectedAuditId(auditId);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : (
           // Main Dashboard: Cockpit Hero, KPIs & Paginated Audit Table

@@ -19,16 +19,18 @@ interface RiskRegisterProps {
 }
 
 export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
-  const [selectedSeverity, setSelectedSeverity] = useState<'ALL' | RiskSeverity>('ALL');
+  const [selectedSeverity, setSelectedSeverity] = useState<'ALL' | 'ACCEPTED' | RiskSeverity>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
   };
 
-  const filteredFindings = findings.filter((f) =>
-    selectedSeverity === 'ALL' ? true : f.severity === selectedSeverity
-  );
+  const filteredFindings = findings.filter((f) => {
+    if (selectedSeverity === 'ALL') return true;
+    if (selectedSeverity === 'ACCEPTED') return f.status === 'ACCEPTED';
+    return f.severity === selectedSeverity;
+  });
 
   const getRemediationAdvice = (category: string) => {
     switch (category) {
@@ -45,9 +47,10 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
     }
   };
 
-  const criticalCount = findings.filter((f) => f.severity === 'CRITICAL').length;
-  const warningCount = findings.filter((f) => f.severity === 'WARNING').length;
-  const infoCount = findings.filter((f) => f.severity === 'INFO').length;
+  const criticalCount = findings.filter((f) => f.severity === 'CRITICAL' && f.status !== 'ACCEPTED').length;
+  const warningCount = findings.filter((f) => f.severity === 'WARNING' && f.status !== 'ACCEPTED').length;
+  const infoCount = findings.filter((f) => f.severity === 'INFO' && f.status !== 'ACCEPTED').length;
+  const acceptedCount = findings.filter((f) => f.status === 'ACCEPTED').length;
 
   return (
     <div className="space-y-4">
@@ -100,6 +103,16 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
             }`}
           >
             Info ({infoCount})
+          </button>
+          <button
+            onClick={() => setSelectedSeverity('ACCEPTED')}
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              selectedSeverity === 'ACCEPTED'
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+            }`}
+          >
+            Accepted ({acceptedCount})
           </button>
         </div>
       </div>
@@ -179,6 +192,7 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
         <div className="space-y-2.5">
           {filteredFindings.map((finding) => {
             const isExpanded = expandedId === finding.id;
+            const isAccepted = finding.status === 'ACCEPTED';
             const isCritical = finding.severity === 'CRITICAL';
             const isWarning = finding.severity === 'WARNING';
 
@@ -186,7 +200,9 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
               <div
                 key={finding.id}
                 className={`rounded-2xl border transition-all overflow-hidden shadow-sm ${
-                  isCritical
+                  isAccepted
+                    ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700'
+                    : isCritical
                     ? 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60 hover:border-rose-300 dark:hover:border-rose-700'
                     : isWarning
                     ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60 hover:border-amber-300 dark:hover:border-amber-700'
@@ -201,7 +217,9 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
                 >
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
-                      {isCritical ? (
+                      {isAccepted ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                      ) : isCritical ? (
                         <AlertOctagon className="w-4 h-4 text-rose-500 shrink-0" />
                       ) : isWarning ? (
                         <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
@@ -212,6 +230,18 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
+                        {isAccepted && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                            ACCEPTED
+                          </span>
+                        )}
+
+                        {finding.ruleId && (
+                          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                            {finding.ruleId}
+                          </span>
+                        )}
+
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider ${
                             isCritical
@@ -239,6 +269,19 @@ export const RiskRegister: React.FC<RiskRegisterProps> = ({ findings }) => {
                       <p className="text-sm font-bold text-slate-900 dark:text-white">
                         {finding.description}
                       </p>
+
+                      {isAccepted && (
+                        <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>
+                            Approved by <strong>@{finding.acceptedBy || 'maintainer'}</strong>
+                            {finding.acceptedAt
+                              ? ` on ${new Date(finding.acceptedAt).toLocaleString()}`
+                              : ''}
+                            {finding.acceptanceReason ? ` — "${finding.acceptanceReason}"` : ''}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

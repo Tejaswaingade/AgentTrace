@@ -20,6 +20,8 @@ interface NavbarProps {
   repositories: string[];
   isDark: boolean;
   onToggleTheme: () => void;
+  activeTab: 'audits' | 'approvals';
+  onSelectTab: (tab: 'audits' | 'approvals') => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -33,6 +35,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   repositories,
   isDark,
   onToggleTheme,
+  activeTab,
+  onSelectTab,
 }) => {
 
   return (
@@ -70,6 +74,32 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Center / Right controls */}
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap justify-end">
+          {/* Navigation Tabs */}
+          <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => onSelectTab('audits')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'audits'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              PR Audits
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab('approvals')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'approvals'
+                  ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Accepted Risks
+            </button>
+          </div>
+
           {/* Repo Filter */}
           <div className="relative hidden md:block">
             <select

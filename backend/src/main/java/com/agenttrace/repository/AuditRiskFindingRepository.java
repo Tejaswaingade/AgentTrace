@@ -1,10 +1,13 @@
 package com.agenttrace.repository;
 
 import com.agenttrace.entity.AuditRiskFinding;
+import com.agenttrace.entity.FindingStatus;
 import com.agenttrace.entity.RiskCategory;
 import com.agenttrace.entity.RiskSeverity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -16,37 +19,20 @@ import java.util.UUID;
 @Repository
 public interface AuditRiskFindingRepository extends JpaRepository<AuditRiskFinding, UUID>, JpaSpecificationExecutor<AuditRiskFinding> {
 
-    /**
-     * Find all risk findings for a given audit record ID.
-     *
-     * @param auditRecordId UUID of the audit record
-     * @return List of matching risk findings
-     */
     List<AuditRiskFinding> findByAuditRecordId(UUID auditRecordId);
 
-    /**
-     * Find all risk findings matching a given severity level.
-     *
-     * @param severity Severity enum
-     * @return List of matching risk findings
-     */
+    List<AuditRiskFinding> findByAuditRecordIdAndStatus(UUID auditRecordId, FindingStatus status);
+
     List<AuditRiskFinding> findBySeverity(RiskSeverity severity);
 
-    /**
-     * Find all risk findings matching a given risk category.
-     *
-     * @param category RiskCategory enum
-     * @return List of matching risk findings
-     */
     List<AuditRiskFinding> findByCategory(RiskCategory category);
 
-    /**
-     * Find all risk findings for an audit record filtered by severity.
-     *
-     * @param auditRecordId UUID of the audit record
-     * @param severity      Severity enum
-     * @return List of matching risk findings
-     */
     List<AuditRiskFinding> findByAuditRecordIdAndSeverity(UUID auditRecordId, RiskSeverity severity);
-}
 
+    @Query("SELECT f FROM AuditRiskFinding f JOIN FETCH f.auditRecord r WHERE f.status = :status ORDER BY f.acceptedAt DESC")
+    List<AuditRiskFinding> findAllByStatusWithAuditOrderByAcceptedAtDesc(@Param("status") FindingStatus status);
+
+    @Query("SELECT f FROM AuditRiskFinding f JOIN FETCH f.auditRecord r WHERE f.status = :status AND LOWER(r.repositoryName) = LOWER(:repo) ORDER BY f.acceptedAt DESC")
+    List<AuditRiskFinding> findByRepositoryAndStatusWithAuditOrderByAcceptedAtDesc(@Param("repo") String repo,
+                                                                                 @Param("status") FindingStatus status);
+}

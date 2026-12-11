@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=./docs/agenttrace.schema.json
+# Copy to `.agenttrace.yml` at the root of your repository.
+
+# Per-rule overrides (AT001..AT005)
+rules:
+  AT001:
+    enabled: true
+    severity: CRITICAL
+  AT002:
+    enabled: true
+    severity: WARNING
+  AT003:
+    enabled: true
+    severity: CRITICAL
+  AT004:
+    enabled: true
+    severity: CRITICAL
+  AT005:
+    enabled: true
+    severity: WARNING
+
+# Annotations monitored by AT001 for unauthorized removal
+protectedAnnotations:
+  - Transactional
+  - PreAuthorize
+  - Secured
+  - RolesAllowed
+  - Valid
+  - Validated
+  - NotNull
+
+# Critical file globs that always trigger an audit finding when modified
+protectedPaths:
+  - "**/security/**"
+  - "**/SecurityConfig.java"
+  - "**/application*.yml"
+
+# Minimum severity that fails the check (CRITICAL, WARNING, INFO, or NONE)
+failOn: WARNING
+
+# Maximum findings rendered in CLI/Markdown summaries
+maxFindingsShown: 50
+
+# Paths excluded from Tier-1 analysis
+ignorePaths:
+  - "**/generated/**"
+  - "**/*Test.java"

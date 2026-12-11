@@ -8,6 +8,8 @@ import com.agenttrace.entity.AuditStatus;
 import com.agenttrace.repository.AuditRecordRepository;
 import com.agenttrace.security.GitHubWebhookSecurityService;
 import com.agenttrace.service.PrAuditOrchestrationService;
+import com.agenttrace.service.SuppressionService;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,8 @@ import java.util.Set;
 public class GitHubWebhookController {
 
     private static final String PULL_REQUEST_EVENT = "pull_request";
+    private static final String ISSUE_COMMENT_EVENT = "issue_comment";
+    private static final String PR_REVIEW_COMMENT_EVENT = "pull_request_review_comment";
     private static final Set<String> SUPPORTED_ACTIONS = Set.of("opened", "synchronize", "reopened");
     private static final Instant START_TIME = Instant.now();
 
@@ -46,6 +50,7 @@ public class GitHubWebhookController {
     private final AuditRecordRepository auditRecordRepository;
     private final ObjectMapper objectMapper;
     private final PrAuditOrchestrationService orchestrationService;
+    private final SuppressionService suppressionService;
 
     /**
      * Webhook diagnostic ping endpoint returning service health, uptime,
@@ -107,13 +112,18 @@ public class GitHubWebhookController {
                     .body(new EventIgnoredResponse(gitHubEvent, null, "Invalid or missing HMAC-SHA256 signature"));
         }
 
-        // 2. Validate GitHub Event
+        // 2. Route supported GitHub Events (pull_request, issue_comment, pull_request_review_comment)
+        if (gitHubEvent != null && (ISSUE_COMMENT_EVENT.equalsIgnoreCase(gitHubEvent)
+                || PR_REVIEW_COMMENT_EVENT.equalsIgnoreCase(gitHubEvent))) {
+            return handleCommentSuppressionEvent(gitHubEvent, payloadBytes);
+        }
+
         if (gitHubEvent == null || !PULL_REQUEST_EVENT.equalsIgnoreCase(gitHubEvent)) {
-            log.info("Gracefully ignoring non-pull_request event: {}", gitHubEvent);
+            log.info("Gracefully ignoring unsupported event: {}", gitHubEvent);
             return ResponseEntity.ok(new EventIgnoredResponse(
                     gitHubEvent,
                     null,
-                    "Ignored event. Only 'pull_request' events are handled in this phase."));
+                    "Ignored event '" + gitHubEvent + "'. Handled events: pull_request, issue_comment, pull_request_review_comment."));
         }
 
         // 3. Parse JSON payload
@@ -199,6 +209,58 @@ public class GitHubWebhookController {
                 .build();
 
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
+    private ResponseEntity<Object> handleCommentSuppressionEvent(String gitHubEvent, byte[] payloadBytes) {
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(payloadBytes);
+        } catch (IOException e) {
+            log.error("Failed to parse GitHub {} webhook payload: {}", gitHubEvent, e.getMessage(), e);
+            return ResponseEntity.badRequest()
+                    .body(new EventIgnoredResponse(gitHubEvent, null, "Malformed JSON payload: " + e.getMessage()));
+        }
+
+        String action = root.path("action").asText("").toLowerCase();
+        if (!"created".equals(action)) {
+            return ResponseEntity.ok(new EventIgnoredResponse(
+                    gitHubEvent,
+                    action,
+                    "Ignored comment action '" + action + "'. Only 'created' comments are processed."));
+        }
+
+        if (ISSUE_COMMENT_EVENT.equalsIgnoreCase(gitHubEvent) && !root.path("issue").hasNonNull("pull_request")) {
+            return ResponseEntity.ok(new EventIgnoredResponse(
+                    gitHubEvent,
+                    action,
+                    "Ignored issue_comment on a regular issue (not a pull request)."));
+        }
+
+        int prNumber = ISSUE_COMMENT_EVENT.equalsIgnoreCase(gitHubEvent)
+                ? root.path("issue").path("number").asInt(0)
+                : root.path("pull_request").path("number").asInt(0);
+
+        String repoName = root.path("repository").path("full_name").asText("");
+        if (repoName.isBlank()) {
+            repoName = root.path("repository").path("name").asText("unknown/repository");
+        }
+
+        String commentBody = root.path("comment").path("body").asText("");
+        // Always derive actor identity strictly from the signed webhook payload's sender.login
+        String senderLogin = root.path("sender").path("login").asText("");
+
+        if (prNumber <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(new EventIgnoredResponse(gitHubEvent, action, "Missing pull request number in comment payload."));
+        }
+
+        SuppressionService.SuppressionResult result = suppressionService.processAcceptComment(
+                repoName, prNumber, commentBody, senderLogin);
+
+        if (result.outcome() == SuppressionService.Outcome.FORBIDDEN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
+        }
+        return ResponseEntity.ok(result);
     }
 }
 

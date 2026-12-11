@@ -9,7 +9,7 @@ services:
     name: agenttrace-backend
     runtime: docker
     dockerfilePath: backend/Dockerfile
-    dockerContext: backend
+    dockerContext: .
     plan: free
     region: oregon
     healthCheckPath: /api/webhooks/github/ping

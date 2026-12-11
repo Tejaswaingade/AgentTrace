@@ -219,7 +219,7 @@ class GitHubWebhookControllerTest {
                         .header("X-GitHub-Event", "ping")
                         .header("X-Hub-Signature-256", signature))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Ignored event. Only 'pull_request' events are handled in this phase."));
+                .andExpect(jsonPath("$.message").value("Ignored event 'ping'. Handled events: pull_request, issue_comment, pull_request_review_comment."));
 
         assertThat(auditRecordRepository.count()).isZero();
     }

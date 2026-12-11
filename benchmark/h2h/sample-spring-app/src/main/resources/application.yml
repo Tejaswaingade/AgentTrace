@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: h2h-sample-app
+  datasource:
+    url: jdbc:h2:mem:sampledb
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 20000
+
+app:
+  ui:
+    submit-button-label: "Place Order"

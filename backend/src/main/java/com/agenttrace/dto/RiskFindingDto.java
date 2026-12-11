@@ -11,11 +11,21 @@ import lombok.Builder;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record RiskFindingDto(
+    String ruleId,
     RiskSeverity severity,
     RiskCategory category,
     String filePath,
     Integer lineNumber,
     String description,
     String codeSnippet
-) {}
-
+) {
+    public RiskFindingDto(
+            RiskSeverity severity,
+            RiskCategory category,
+            String filePath,
+            Integer lineNumber,
+            String description,
+            String codeSnippet) {
+        this(null, severity, category, filePath, lineNumber, description, codeSnippet);
+    }
+}

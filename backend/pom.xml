@@ -52,6 +52,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- AgentTrace Core AST Rule Engine -->
+        <dependency>
+            <groupId>com.agenttrace</groupId>
+            <artifactId>agenttrace-core</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+
         <!-- Code Analysis & GitHub API -->
         <dependency>
             <groupId>com.github.javaparser</groupId>

@@ -44,10 +44,16 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
   }
 
   const score = audit.intentMatchScore ?? 0;
-  const hasCritical = audit.riskFindings.some((f) => f.severity === 'CRITICAL');
+  const hasCritical = audit.riskFindings.some(
+    (f) => f.severity === 'CRITICAL' && f.status !== 'ACCEPTED'
+  );
+  const allAccepted =
+    audit.riskFindings.length > 0 &&
+    audit.riskFindings.every((f) => f.status === 'ACCEPTED');
 
   const getScoreBadge = () => {
     if (audit.intentMatchScore === null) return { text: 'Analyzing Intent', icon: '⚪', color: 'gray' };
+    if (allAccepted) return { text: `${score}% Match - Approved (Accepted)`, icon: '🟢', color: 'emerald' };
     if (score > 85 && !hasCritical) return { text: `${score}% Match - Approved`, icon: '🟢', color: 'emerald' };
     if (score >= 65 && !hasCritical) return { text: `${score}% Match - Review Recommended`, icon: '🟡', color: 'amber' };
     return { text: `${score}% Match - Scope Creep / High Risk`, icon: '🔴', color: 'rose' };
@@ -87,7 +93,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({ audit, onBack,
 ## 🛡️ AgentTrace Audit Report
 
 **Intent Match Score:** \`[${score}%]\` ${badge.icon}
-**Status:** ${score >= 85 && !hasCritical ? 'Approved' : 'Action Required'}
+**Status:** ${allAccepted ? 'Approved (Accepted)' : score >= 85 && !hasCritical ? 'Approved' : 'Action Required'}
 
 ### 📋 Executive Summary
 ${

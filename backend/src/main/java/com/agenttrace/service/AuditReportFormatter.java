@@ -39,12 +39,19 @@ public class AuditReportFormatter {
                 ? auditRecord.getIntentMatchScore()
                 : 0;
 
+        boolean allAccepted = findings != null && !findings.isEmpty() && findings.stream()
+                .allMatch(f -> f.getStatus() == com.agenttrace.entity.FindingStatus.ACCEPTED);
+
         boolean hasCritical = findings != null && findings.stream()
+                .filter(f -> f.getStatus() != com.agenttrace.entity.FindingStatus.ACCEPTED)
                 .anyMatch(f -> f.getSeverity() == RiskSeverity.CRITICAL);
 
         String badge;
         String status;
-        if (score >= 80 && !hasCritical) {
+        if (allAccepted) {
+            badge = "🟢";
+            status = "Approved (Risks Accepted)";
+        } else if (score >= 80 && !hasCritical) {
             badge = "🟢";
             status = "Approved";
         } else if (score >= 60 && !hasCritical) {
@@ -118,8 +125,20 @@ public class AuditReportFormatter {
         sb.append("\n");
 
         // 5. Flagged Integrity Risks
-        int riskCount = (findings != null) ? findings.size() : 0;
-        sb.append(String.format("### ⚠️ Flagged Integrity Risks (%d)\n", riskCount));
+        int riskCount = (findings != null)
+                ? (int) findings.stream()
+                        .filter(f -> f.getStatus() != com.agenttrace.entity.FindingStatus.ACCEPTED)
+                        .count()
+                : 0;
+        int acceptedCount = (findings != null)
+                ? (int) findings.stream()
+                        .filter(f -> f.getStatus() == com.agenttrace.entity.FindingStatus.ACCEPTED)
+                        .count()
+                : 0;
+        String countSuffix = acceptedCount > 0
+                ? String.format("%d open, %d accepted", riskCount, acceptedCount)
+                : String.valueOf(riskCount);
+        sb.append(String.format("### ⚠️ Flagged Integrity Risks (%s)\n", countSuffix));
 
         if (findings == null || findings.isEmpty()) {
             sb.append("- None. No architectural violations or integrity regressions flagged.\n");
@@ -136,8 +155,22 @@ public class AuditReportFormatter {
 
                 String severity = (finding.getSeverity() != null) ? finding.getSeverity().name() : "WARNING";
                 String desc = (finding.getDescription() != null) ? finding.getDescription() : "Integrity risk flagged";
+                String rulePrefix = (finding.getRuleId() != null && !finding.getRuleId().isBlank())
+                        ? finding.getRuleId() + " | "
+                        : "";
 
-                sb.append(String.format("- **[%s]** %s - %s", severity, loc, desc));
+                if (finding.getStatus() == com.agenttrace.entity.FindingStatus.ACCEPTED) {
+                    String approver = (finding.getAcceptedBy() != null && !finding.getAcceptedBy().isBlank())
+                            ? "@" + finding.getAcceptedBy()
+                            : "maintainer";
+                    String reason = (finding.getAcceptanceReason() != null && !finding.getAcceptanceReason().isBlank())
+                            ? finding.getAcceptanceReason()
+                            : "Accepted";
+                    sb.append(String.format("- **[ACCEPTED | %s%s]** %s - %s *(Approved by %s: %s)*",
+                            rulePrefix, severity, loc, desc, approver, reason));
+                } else {
+                    sb.append(String.format("- **[%s%s]** %s - %s", rulePrefix, severity, loc, desc));
+                }
 
                 if (finding.getCodeSnippet() != null && !finding.getCodeSnippet().isBlank()) {
                     sb.append(String.format(" (Snippet: `%s`)", finding.getCodeSnippet().replace("\n", " ").trim()));

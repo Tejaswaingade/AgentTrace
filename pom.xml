@@ -9,10 +9,11 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>AgentTrace Parent</name>
-    <description>Root POM for AgentTrace AI Pull-Request Blast Radius &amp; Integrity Auditor</description>
+    <description>Root POM for AgentTrace Core, CLI, and Backend</description>
 
     <modules>
+        <module>core</module>
+        <module>cli</module>
         <module>backend</module>
     </modules>
 </project>
-

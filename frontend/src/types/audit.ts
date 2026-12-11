@@ -10,6 +10,8 @@ export type RiskCategory =
 
 export type ChangeType = 'ADDED' | 'MODIFIED' | 'DELETED';
 
+export type FindingStatus = 'OPEN' | 'ACCEPTED';
+
 export interface AuditRecordSummary {
   id: string;
   repositoryName: string;
@@ -37,13 +39,34 @@ export interface ClassModification {
 
 export interface RiskFinding {
   id: string;
+  ruleId?: string | null;
   severity: RiskSeverity;
   category: RiskCategory;
   filePath: string;
   lineNumber: number | null;
   description: string;
   codeSnippet: string | null;
+  status?: FindingStatus;
+  acceptedBy?: string | null;
+  acceptedAt?: string | null;
+  acceptanceReason?: string | null;
   createdAt: string;
+}
+
+export interface AcceptedApproval {
+  findingId: string;
+  auditId: string;
+  repositoryName: string;
+  pullRequestNumber: number;
+  prTitle: string;
+  ruleId: string | null;
+  severity: RiskSeverity;
+  filePath: string;
+  lineNumber: number | null;
+  description: string;
+  acceptedBy: string;
+  acceptedAt: string;
+  acceptanceReason: string;
 }
 
 export interface AuditRecordDetail {

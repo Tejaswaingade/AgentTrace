@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Tejaswaingade/AgentTrace/main/docs/agenttrace.schema.json",
+  "title": "AgentTrace Repository Configuration",
+  "description": "Configuration schema for .agenttrace.yml at a repository root.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "rules": {
+      "type": "object",
+      "description": "Per-rule overrides keyed by AgentTrace rule ID.",
+      "additionalProperties": false,
+      "properties": {
+        "AT001": { "$ref": "#/$defs/ruleConfig" },
+        "AT002": { "$ref": "#/$defs/ruleConfig" },
+        "AT003": { "$ref": "#/$defs/ruleConfig" },
+        "AT004": { "$ref": "#/$defs/ruleConfig" },
+        "AT005": { "$ref": "#/$defs/ruleConfig" }
+      }
+    },
+    "protectedAnnotations": {
+      "type": "array",
+      "description": "Java annotations monitored for accidental or unauthorized removal.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "protectedPaths": {
+      "type": "array",
+      "description": "Glob patterns for security/critical paths that always trigger review when modified.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "failOn": {
+      "type": "string",
+      "description": "Minimum severity threshold that causes the check/CLI to fail with exit code 1.",
+      "enum": ["CRITICAL", "WARNING", "INFO", "NONE"],
+      "default": "WARNING"
+    },
+    "maxFindingsShown": {
+      "type": "integer",
+      "description": "Maximum number of findings displayed in rendered CLI/Markdown summaries.",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 50
+    },
+    "ignorePaths": {
+      "type": "array",
+      "description": "Glob patterns for paths excluded from Tier-1 analysis.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "ruleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "WARNING", "INFO"]
+        }
+      }
+    }
+  }
+}
