@@ -14,6 +14,16 @@ public record AiAuditResponse(
     int intentMatchScore,
     String executiveSummary,
     List<RiskFindingDto> findings,
-    boolean recommendationApproved
-) {}
+    boolean recommendationApproved,
+    Boolean intentCheckAvailable,
+    List<String> requirementsChecklist
+) {
+    public AiAuditResponse(
+            int intentMatchScore,
+            String executiveSummary,
+            List<RiskFindingDto> findings,
+            boolean recommendationApproved) {
+        this(intentMatchScore, executiveSummary, findings, recommendationApproved, null, null);
+    }
+}
 

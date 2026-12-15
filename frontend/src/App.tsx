@@ -13,7 +13,10 @@ import { AuditRecordSummary } from './types/audit';
 import { ShieldCheck, Zap, Terminal } from 'lucide-react';
 
 export const App: React.FC = () => {
-  const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
+  const [selectedAuditId, setSelectedAuditId] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('auditId');
+  });
   const [activeTab, setActiveTab] = useState<'audits' | 'approvals'>('audits');
   const [isGsdModalOpen, setIsGsdModalOpen] = useState<boolean>(false);
   const [isWebhookModalOpen, setIsWebhookModalOpen] = useState<boolean>(false);

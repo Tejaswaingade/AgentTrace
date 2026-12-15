@@ -88,6 +88,14 @@ public class AuditRecord implements Serializable {
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String auditSummary;
 
+    @Column(name = "intent_check_available")
+    private Boolean intentCheckAvailable;
+
+    @Lob
+    @Column(name = "requirements_checklist", columnDefinition = "TEXT")
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    private String requirementsChecklist;
+
     @Builder.Default
     @NotNull
     @Column(name = "flagged_risks_count", nullable = false)

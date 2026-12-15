@@ -25,6 +25,7 @@ spring:
             non_contextual_creation: true
 
 agenttrace:
+  dashboard-url: "${DASHBOARD_URL:http://localhost:5173}"
   demo:
     enabled: "${DEMO_MODE_ENABLED:false}"
   cors:

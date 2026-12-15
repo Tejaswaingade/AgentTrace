@@ -15,6 +15,7 @@ public class AgentTraceProperties {
     private Github github = new Github();
     private Gemini gemini = new Gemini();
     private Ai ai = new Ai();
+    private String dashboardUrl = "http://localhost:5173";
 
     @Getter
     @Setter

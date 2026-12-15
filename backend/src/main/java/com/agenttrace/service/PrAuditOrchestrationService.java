@@ -142,6 +142,10 @@ public class PrAuditOrchestrationService {
             }
 
             auditRecord.setIntentMatchScore(aiResponse.intentMatchScore());
+            auditRecord.setIntentCheckAvailable(aiResponse.intentCheckAvailable());
+            if (aiResponse.requirementsChecklist() != null && !aiResponse.requirementsChecklist().isEmpty()) {
+                auditRecord.setRequirementsChecklist(String.join("\n", aiResponse.requirementsChecklist()));
+            }
             auditRecord.setAuditSummary(aiResponse.executiveSummary());
             auditRecord.setFlaggedRisksCount(flaggedRisks);
             auditRecord.setStatus(AuditStatus.COMPLETED);

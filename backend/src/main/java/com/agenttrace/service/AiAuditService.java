@@ -126,7 +126,18 @@ public class AiAuditService {
                 .retrieve()
                 .body(String.class);
 
-        return parseGeminiResponse(responseString);
+        AiAuditResponse parsed = parseGeminiResponse(responseString);
+        if (parsed.intentCheckAvailable() == null) {
+            return new AiAuditResponse(
+                    parsed.intentMatchScore(),
+                    parsed.executiveSummary(),
+                    parsed.findings(),
+                    parsed.recommendationApproved(),
+                    Boolean.TRUE,
+                    parsed.requirementsChecklist()
+            );
+        }
+        return parsed;
     }
 
     private AiAuditResponse parseGeminiResponse(String responseJson) throws JsonProcessingException {
@@ -175,7 +186,18 @@ public class AiAuditService {
                 .retrieve()
                 .body(String.class);
 
-        return parseGroqResponse(responseString);
+        AiAuditResponse parsed = parseGroqResponse(responseString);
+        if (parsed.intentCheckAvailable() == null) {
+            return new AiAuditResponse(
+                    parsed.intentMatchScore(),
+                    parsed.executiveSummary(),
+                    parsed.findings(),
+                    parsed.recommendationApproved(),
+                    Boolean.TRUE,
+                    parsed.requirementsChecklist()
+            );
+        }
+        return parsed;
     }
 
     private AiAuditResponse parseGroqResponse(String responseJson) throws JsonProcessingException {
@@ -255,6 +277,7 @@ public class AiAuditService {
                   "codeSnippet": "<relevant code snippet or null>"
                 }
               ],
+              "requirementsChecklist": ["[x] <verified ticket requirement>", "[ ] <missing or risky requirement>"],
               "recommendationApproved": <boolean: true if no CRITICAL findings and intentMatchScore >= 70, otherwise false>
             }
             """,
@@ -347,6 +370,7 @@ public class AiAuditService {
                 .executiveSummary(summary)
                 .findings(findings)
                 .recommendationApproved(approved)
+                .intentCheckAvailable(Boolean.FALSE)
                 .build();
     }
 }
