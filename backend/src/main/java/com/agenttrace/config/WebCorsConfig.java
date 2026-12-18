@@ -25,17 +25,19 @@ public class WebCorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
-                .filter(s -> !s.isEmpty())
+                .filter(s -> !s.isEmpty() && !"*".equals(s))
                 .toList();
 
-        log.info("AgentTrace CORS initialized with allowed origin patterns: {}", origins);
+        log.info("AgentTrace CORS initialized with allowed origins: {}", origins);
 
-        registry.addMapping("/**")
-                .allowedOriginPatterns(origins.toArray(new String[0]))
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH")
-                .allowedHeaders("*")
-                .exposedHeaders("X-Hub-Signature-256", "X-GitHub-Event", "Location")
-                .allowCredentials(true)
-                .maxAge(3600);
+        for (String pathPattern : new String[]{"/api/audits/**", "/api/approvals/**", "/api/webhooks/github/ping"}) {
+            registry.addMapping(pathPattern)
+                    .allowedOriginPatterns(origins.toArray(new String[0]))
+                    .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH")
+                    .allowedHeaders("Content-Type", "Accept", "Authorization", "X-API-Key")
+                    .exposedHeaders("Location")
+                    .allowCredentials(true)
+                    .maxAge(3600);
+        }
     }
 }

@@ -133,12 +133,14 @@ public class AuditReportFormatter {
         lines.add(buildDetailsSummaryHeader(hiddenFindings.size(), mods.size()));
         lines.add("");
 
+        int openCount = openCritical + openWarning + openInfo;
         int footerReserve = 1; // </details>
         int astReserve = mods.isEmpty() ? 0 : 1;
         int summaryTextReserve = hasCompactSummary(auditRecord) ? 1 : 0;
         int checklistReserve = hiddenChecklist.isEmpty() ? 0 : 1;
+        int suppressHintReserve = openCount > 0 ? 1 : 0;
         int availableForHidden = Math.max(0, MAX_TOTAL_LINES - lines.size()
-                - footerReserve - astReserve - summaryTextReserve - checklistReserve);
+                - footerReserve - astReserve - summaryTextReserve - checklistReserve - suppressHintReserve);
 
         if (!hiddenFindings.isEmpty()) {
             int toShow = availableForHidden > 0 ? Math.min(hiddenFindings.size(), availableForHidden) : 0;
@@ -169,6 +171,10 @@ public class AuditReportFormatter {
             lines.add("- **Audit Note:** " + sanitizeInline(auditRecord.getAuditSummary(), 140));
         } else if (!intentCheckRan && mods.isEmpty() && hiddenFindings.isEmpty()) {
             lines.add("- **Intent Check:** Unavailable (AI audit offline); deterministic static checks completed.");
+        }
+
+        if (openCount > 0) {
+            lines.add("- **Suppress false alarm:** Comment `/agenttrace accept <RULE_ID> reason: <explanation>` (requires write access).");
         }
 
         lines.add("</details>");

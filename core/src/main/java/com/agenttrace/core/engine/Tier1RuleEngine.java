@@ -19,6 +19,7 @@ import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.NullLiteralExpr;
 import com.github.javaparser.ast.stmt.CatchClause;
 import com.github.javaparser.ast.stmt.IfStmt;
@@ -178,6 +179,7 @@ public class Tier1RuleEngine {
 
                 chunkFindings.addAll(detail.siblingAuthFindings());
                 chunkFindings.addAll(detectSecurityConfigWeakening(chunk));
+                chunkFindings.addAll(detectUnusedEndpointInputs(chunk));
             } else if (chunk.isConfigFile()) {
                 chunkFindings.addAll(detectConfigFindings(chunk));
             }
@@ -502,6 +504,65 @@ public class Tier1RuleEngine {
             }
         }
 
+        return findings;
+    }
+
+    private List<RuleFinding> detectUnusedEndpointInputs(DiffFileChunk chunk) {
+        List<RuleFinding> findings = new ArrayList<>();
+        Optional<CompilationUnit> newAstOpt = parseSafely(chunk.newContent());
+        if (newAstOpt.isEmpty()) {
+            return findings;
+        }
+        Optional<CompilationUnit> oldAstOpt = parseSafely(chunk.oldContent());
+        Set<String> oldMethodKeys = oldAstOpt
+                .map(ast -> ast.findAll(MethodDeclaration.class).stream()
+                        .map(this::formatMethodSignature)
+                        .collect(Collectors.toSet()))
+                .orElse(Collections.emptySet());
+
+        Set<String> inputAnnotations = Set.of("RequestHeader", "RequestParam", "RequestBody");
+        CompilationUnit newAst = newAstOpt.get();
+
+        for (MethodDeclaration method : newAst.findAll(MethodDeclaration.class)) {
+            if (method.getBody().isEmpty()) {
+                continue;
+            }
+            boolean isMappingMethod = method.getAnnotations().stream()
+                    .map(this::normalizeAnnotationName)
+                    .anyMatch(MAPPING_ANNOTATIONS::contains);
+            if (!isMappingMethod) {
+                continue;
+            }
+            String sig = formatMethodSignature(method);
+            if (oldAstOpt.isPresent() && oldMethodKeys.contains(sig)) {
+                continue;
+            }
+
+            Set<String> referencedIdentifiers = method.getBody().get().findAll(NameExpr.class).stream()
+                    .map(NameExpr::getNameAsString)
+                    .collect(Collectors.toSet());
+
+            for (Parameter param : method.getParameters()) {
+                Optional<String> matchedAnn = param.getAnnotations().stream()
+                        .map(this::normalizeAnnotationName)
+                        .filter(inputAnnotations::contains)
+                        .findFirst();
+                if (matchedAnn.isPresent() && !referencedIdentifiers.contains(param.getNameAsString())) {
+                    int line = param.getBegin().map(p -> p.line)
+                            .orElse(method.getBegin().map(p -> p.line).orElse(1));
+                    findings.add(new RuleFinding(
+                            RULE_DROPPED_ERROR_BOUNDARY,
+                            RiskSeverity.WARNING,
+                            RiskCategory.DROPPED_ERROR_BOUNDARY,
+                            chunk.filePath(),
+                            line,
+                            String.format("New endpoint '%s' declares @%s parameter '%s' without referencing or validating it",
+                                    sig, matchedAnn.get(), param.getNameAsString()),
+                            param.toString()
+                    ));
+                }
+            }
+        }
         return findings;
     }
 

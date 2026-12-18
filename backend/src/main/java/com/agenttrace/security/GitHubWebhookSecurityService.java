@@ -1,7 +1,10 @@
 package com.agenttrace.security;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
@@ -21,13 +24,24 @@ public class GitHubWebhookSecurityService {
 
     private static final String HMAC_SHA256 = "HmacSHA256";
     private static final String SIGNATURE_PREFIX = "sha256=";
+    private static final String INSECURE_DEV_SECRET = "agenttrace-development-secret";
 
     private final String webhookSecret;
+    private final boolean prodMode;
 
-    public GitHubWebhookSecurityService(@Value("${agenttrace.github.webhook-secret:}") String webhookSecret) {
+    public GitHubWebhookSecurityService(String webhookSecret) {
+        this(webhookSecret, null);
+    }
+
+    @Autowired
+    public GitHubWebhookSecurityService(@Value("${agenttrace.github.webhook-secret:}") String webhookSecret,
+                                        Environment environment) {
+        this.prodMode = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
         this.webhookSecret = webhookSecret;
         if (webhookSecret == null || webhookSecret.isBlank()) {
             log.warn("GitHub webhook secret is not configured or is empty. Webhook signature verification will fail.");
+        } else if (this.prodMode && INSECURE_DEV_SECRET.equals(webhookSecret.trim())) {
+            log.error("Refusing to accept default development webhook secret in 'prod' profile. Configure GITHUB_WEBHOOK_SECRET.");
         }
     }
 
@@ -37,7 +51,10 @@ public class GitHubWebhookSecurityService {
      * @return true if secret is configured and not blank
      */
     public boolean isSecretConfigured() {
-        return this.webhookSecret != null && !this.webhookSecret.isBlank();
+        if (this.webhookSecret == null || this.webhookSecret.isBlank()) {
+            return false;
+        }
+        return !(this.prodMode && INSECURE_DEV_SECRET.equals(this.webhookSecret.trim()));
     }
 
     /**
@@ -63,8 +80,8 @@ public class GitHubWebhookSecurityService {
             return false;
         }
 
-        if (webhookSecret == null || webhookSecret.isBlank()) {
-            log.warn("Webhook signature verification failed: Webhook secret is not configured");
+        if (!isSecretConfigured()) {
+            log.warn("Webhook signature verification failed: Webhook secret is missing or insecure for active profile");
             return false;
         }
 

@@ -167,6 +167,7 @@ class AuditReportFormatterTest {
                 - **[AT005 | INFO]** `pom.xml:18` — Added unrequested dependency org.example:debug-tool. *Fix: Revert out-of-scope config changes or isolate them in a separate PR.*
                 - **AST Blast Radius:** `PaymentService` (MODIFIED, dropped: @Transactional, -1 null checks)
                 - **Audit Note:** Critical security and transaction annotations were removed outside ticket scope.
+                - **Suppress false alarm:** Comment `/agenttrace accept <RULE_ID> reason: <explanation>` (requires write access).
                 </details>
                 """;
 
@@ -212,6 +213,7 @@ class AuditReportFormatterTest {
                 <details><summary>Details: AST blast radius & execution notes</summary>
 
                 - **Intent Check:** Unavailable (AI audit offline); deterministic static checks completed.
+                - **Suppress false alarm:** Comment `/agenttrace accept <RULE_ID> reason: <explanation>` (requires write access).
                 </details>
                 """;
 

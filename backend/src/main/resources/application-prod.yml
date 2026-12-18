@@ -21,7 +21,8 @@ spring:
       pool-name: AgentTraceProductionHikariPool
       maximum-pool-size: 5
       minimum-idle: 1
-      connection-timeout: 20000
+      initialization-fail-timeout: 45000
+      connection-timeout: 30000
       idle-timeout: 300000
       max-lifetime: 900000
       keepalive-time: 30000
@@ -39,14 +40,21 @@ spring:
         jdbc:
           lob:
             non_contextual_creation: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
 
 agenttrace:
+  dashboard-url: "${DASHBOARD_URL:http://localhost:5173}"
+  security:
+    api-key: "${AGENTTRACE_API_KEY:}"
   demo:
     enabled: false
   cors:
     allowed-origins: "${CORS_ALLOWED_ORIGINS:https://agenttrace.vercel.app,https://agenttrace-frontend.onrender.com,http://localhost:5173,http://localhost:3000}"
   github:
-    webhook-secret: "${GITHUB_WEBHOOK_SECRET:${WEBHOOK_SECRET:agenttrace-development-secret}}"
+    webhook-secret: "${GITHUB_WEBHOOK_SECRET:${WEBHOOK_SECRET:}}"
     token: "${GITHUB_TOKEN:}"
     api-base-url: "${GITHUB_API_BASE_URL:https://api.github.com}"
   ai:

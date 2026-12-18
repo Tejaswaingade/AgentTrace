@@ -1,6 +1,7 @@
 package com.agenttrace.service;
 
 import com.agenttrace.config.AgentTraceProperties;
+import com.agenttrace.security.GitHubIdentifierValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -32,8 +33,11 @@ public class GitHubPermissionService {
      * on {@code repositoryFullName} ({owner}/{repo}). Fails closed on any error or missing token.
      */
     public boolean hasWriteOrAdminPermission(String repositoryFullName, String username) {
-        if (repositoryFullName == null || !repositoryFullName.contains("/")
-                || username == null || username.isBlank()) {
+        if (!GitHubIdentifierValidator.isValidRepositoryFullName(repositoryFullName)
+                || !GitHubIdentifierValidator.isValidUsername(username)) {
+            log.warn("Rejected permission check with invalid repository '{}' or username '{}'",
+                    GitHubIdentifierValidator.sanitizeLogValue(repositoryFullName),
+                    GitHubIdentifierValidator.sanitizeLogValue(username));
             return false;
         }
 

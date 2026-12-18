@@ -12,9 +12,9 @@ inputs:
     required: false
     default: "${{ github.event.pull_request.head.sha }}"
   fail-on:
-    description: "Minimum severity to exit 1: critical, warning, info, or none"
+    description: "Minimum severity to exit 1: critical, warning, info, or none (defaults to .agenttrace.yml failOn, or warning)"
     required: false
-    default: "warning"
+    default: ""
   sarif-file:
     description: "Output path for generated SARIF 2.1.0 report"
     required: false
@@ -78,10 +78,15 @@ runs:
           --fail-on none \
           --out "${COMMENT_FILE}"
 
+        FAIL_ON_FLAG=""
+        if [ -n "${{ inputs.fail-on }}" ]; then
+          FAIL_ON_FLAG="--fail-on ${{ inputs.fail-on }}"
+        fi
+
         set +e
         java -jar "${CLI_JAR}" check "${BASE_REF}..${HEAD_REF}" \
           --format text \
-          --fail-on "${{ inputs.fail-on }}"
+          ${FAIL_ON_FLAG}
         EXIT_CODE=$?
         set -e
 

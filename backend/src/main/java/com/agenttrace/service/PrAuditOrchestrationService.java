@@ -113,15 +113,40 @@ public class PrAuditOrchestrationService {
                     rawDiff
             );
 
-            // 6. Persist AuditRiskFinding records
+            // 6. Persist deterministic Tier-1 findings first (LLM cannot suppress/downgrade code findings),
+            //    then append additional non-duplicate findings from AI semantic evaluation
             java.util.List<AuditRiskFinding> savedFindings = new java.util.ArrayList<>();
-            if (aiResponse.findings() != null) {
-                for (RiskFindingDto dto : aiResponse.findings()) {
+            java.util.Set<String> deterministicKeys = new java.util.HashSet<>();
+
+            if (analysisResult.deterministicFindings() != null) {
+                for (com.agenttrace.core.model.RuleFinding rf : analysisResult.deterministicFindings()) {
                     AuditRiskFinding finding = AuditRiskFinding.builder()
                             .auditRecord(auditRecord)
-                            .ruleId(resolveRuleId(dto))
-                            .severity(dto.severity())
-                            .category(dto.category())
+                            .ruleId(rf.ruleId())
+                            .severity(mapSeverity(rf.severity()))
+                            .category(mapCategory(rf.category()))
+                            .filePath(rf.filePath())
+                            .lineNumber(rf.lineNumber())
+                            .description(rf.message())
+                            .codeSnippet(rf.codeSnippet())
+                            .status(com.agenttrace.entity.FindingStatus.OPEN)
+                            .build();
+                    savedFindings.add(auditRiskFindingRepository.save(finding));
+                    deterministicKeys.add(dedupKey(rf.ruleId(), rf.filePath()));
+                }
+            }
+
+            if (aiResponse.findings() != null) {
+                for (RiskFindingDto dto : aiResponse.findings()) {
+                    String resolvedRule = resolveRuleId(dto);
+                    if (deterministicKeys.contains(dedupKey(resolvedRule, dto.filePath()))) {
+                        continue;
+                    }
+                    AuditRiskFinding finding = AuditRiskFinding.builder()
+                            .auditRecord(auditRecord)
+                            .ruleId(resolvedRule)
+                            .severity(dto.severity() != null ? dto.severity() : RiskSeverity.WARNING)
+                            .category(dto.category() != null ? dto.category() : com.agenttrace.entity.RiskCategory.ARCHITECTURAL_VIOLATION)
                             .filePath(dto.filePath())
                             .lineNumber(dto.lineNumber())
                             .description(dto.description())
@@ -141,7 +166,14 @@ public class PrAuditOrchestrationService {
                 flaggedRisks = analysisResult.totalFlaggedRisks();
             }
 
-            auditRecord.setIntentMatchScore(aiResponse.intentMatchScore());
+            boolean hasOpenCritical = savedFindings.stream()
+                    .anyMatch(f -> f.getStatus() != com.agenttrace.entity.FindingStatus.ACCEPTED
+                            && f.getSeverity() == RiskSeverity.CRITICAL);
+            int finalScore = hasOpenCritical
+                    ? Math.min(aiResponse.intentMatchScore(), 55)
+                    : aiResponse.intentMatchScore();
+
+            auditRecord.setIntentMatchScore(finalScore);
             auditRecord.setIntentCheckAvailable(aiResponse.intentCheckAvailable());
             if (aiResponse.requirementsChecklist() != null && !aiResponse.requirementsChecklist().isEmpty()) {
                 auditRecord.setRequirementsChecklist(String.join("\n", aiResponse.requirementsChecklist()));
@@ -202,5 +234,21 @@ public class PrAuditOrchestrationService {
             return "AT005";
         }
         return dto.category() == com.agenttrace.entity.RiskCategory.ARCHITECTURAL_VIOLATION ? "AT001" : "AT005";
+    }
+
+    private String dedupKey(String ruleId, String filePath) {
+        String r = ruleId == null ? "" : ruleId.trim().toUpperCase();
+        String f = filePath == null ? "" : filePath.trim().toLowerCase();
+        return r + "::" + f;
+    }
+
+    private RiskSeverity mapSeverity(com.agenttrace.core.model.RiskSeverity severity) {
+        return severity == null ? RiskSeverity.WARNING : RiskSeverity.valueOf(severity.name());
+    }
+
+    private com.agenttrace.entity.RiskCategory mapCategory(com.agenttrace.core.model.RiskCategory category) {
+        return category == null
+                ? com.agenttrace.entity.RiskCategory.ARCHITECTURAL_VIOLATION
+                : com.agenttrace.entity.RiskCategory.valueOf(category.name());
     }
 }

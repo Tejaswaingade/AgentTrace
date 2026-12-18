@@ -1,8 +1,10 @@
 package com.agenttrace.dto;
 
+import com.agenttrace.core.model.RuleFinding;
 import com.agenttrace.entity.ClassModificationRecord;
 import lombok.Builder;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -12,6 +14,13 @@ import java.util.List;
 public record AstAnalysisResult(
     List<ClassModificationRecord> modifications,
     int totalFlaggedRisks,
-    String summary
-) {}
-
+    String summary,
+    List<RuleFinding> deterministicFindings
+) {
+    public AstAnalysisResult(
+            List<ClassModificationRecord> modifications,
+            int totalFlaggedRisks,
+            String summary) {
+        this(modifications, totalFlaggedRisks, summary, Collections.emptyList());
+    }
+}

@@ -8,7 +8,7 @@ import {
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-  timeout: 10000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -64,11 +64,11 @@ export const auditApi = {
   },
 
   /**
-   * Check Spring Boot backend connection health
+   * Check Spring Boot backend connection health (uses webhook ping so it tolerates API key gating & cold starts)
    */
   async checkHealth(): Promise<boolean> {
     try {
-      const response = await apiClient.get('/audits', { params: { page: 0, size: 1 } });
+      const response = await apiClient.get('/webhooks/github/ping');
       return response.status === 200;
     } catch {
       return false;

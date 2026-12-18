@@ -23,9 +23,15 @@ spring:
         jdbc:
           lob:
             non_contextual_creation: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
 
 agenttrace:
   dashboard-url: "${DASHBOARD_URL:http://localhost:5173}"
+  security:
+    api-key: "${AGENTTRACE_API_KEY:}"
   demo:
     enabled: "${DEMO_MODE_ENABLED:false}"
   cors:

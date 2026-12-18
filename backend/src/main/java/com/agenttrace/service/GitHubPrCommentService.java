@@ -4,6 +4,7 @@ import com.agenttrace.config.AgentTraceProperties;
 import com.agenttrace.entity.AuditRecord;
 import com.agenttrace.entity.AuditRiskFinding;
 import com.agenttrace.entity.ClassModificationRecord;
+import com.agenttrace.security.GitHubIdentifierValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -99,6 +100,12 @@ public class GitHubPrCommentService {
             baseUrl = "https://api.github.com";
         }
         baseUrl = baseUrl.replaceAll("/+$", "");
+
+        if (!GitHubIdentifierValidator.isValidRepositoryFullName(repoFullName) || prNumber <= 0) {
+            log.warn("Rejected PR comment dispatch for invalid repository '{}' or PR #{}",
+                    GitHubIdentifierValidator.sanitizeLogValue(repoFullName), prNumber);
+            return;
+        }
 
         try {
             OptionalLong existingCommentId = findExistingAuditCommentId(baseUrl, repoFullName, prNumber, token);

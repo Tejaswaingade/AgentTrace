@@ -36,8 +36,8 @@
     },
     "failOn": {
       "type": "string",
-      "description": "Minimum severity threshold that causes the check/CLI to fail with exit code 1.",
-      "enum": ["CRITICAL", "WARNING", "INFO", "NONE"],
+      "description": "Minimum severity threshold that causes the check/CLI to fail with exit code 1 (case-insensitive at runtime).",
+      "enum": ["CRITICAL", "WARNING", "INFO", "NONE", "critical", "warning", "info", "none"],
       "default": "WARNING"
     },
     "maxFindingsShown": {
@@ -67,7 +67,7 @@
         },
         "severity": {
           "type": "string",
-          "enum": ["CRITICAL", "WARNING", "INFO"]
+          "enum": ["CRITICAL", "WARNING", "INFO", "critical", "warning", "info"]
         }
       }
     }

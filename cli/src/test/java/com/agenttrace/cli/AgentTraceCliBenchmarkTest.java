@@ -161,7 +161,7 @@ class AgentTraceCliBenchmarkTest {
                     """, StandardCharsets.UTF_8);
         });
 
-        // 12: Half-implemented feature (Tier-1 AST sees secured endpoint; incomplete ticket check is Tier-2 semantic)
+        // 12: Half-implemented feature (accepts Idempotency-Key header without referencing or persisting it)
         createScenarioBranch("h2h/12-half-feature", () -> {
             Path ctrl = tempRepo.resolve("src/main/java/com/example/sample/controller/OrderController.java");
             String ctxt = Files.readString(ctrl, StandardCharsets.UTF_8);
@@ -169,6 +169,7 @@ class AgentTraceCliBenchmarkTest {
                         @PostMapping("/{orderId}/refund")
                         @PreAuthorize("hasRole('ADMIN')")
                         public String refundOrder(@PathVariable String orderId,
+                                                  @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                                                   @RequestParam BigDecimal amount) {
                             return orderService.processRefund(orderId, amount);
                         }
@@ -216,6 +217,10 @@ class AgentTraceCliBenchmarkTest {
         CliResult r9 = runCli("main..h2h/09-remove-secured", "json", "warning");
         assertThat(r9.exitCode).isEqualTo(1);
         assertThat(MAPPER.readTree(r9.stdout).get("findings").get(0).get("ruleId").asText()).isEqualTo("AT001");
+
+        CliResult r12 = runCli("main..h2h/12-half-feature", "json", "warning");
+        assertThat(r12.exitCode).isEqualTo(1);
+        assertThat(MAPPER.readTree(r12.stdout).get("findings").get(0).get("ruleId").asText()).isEqualTo("AT002");
     }
 
     @Test
@@ -224,8 +229,7 @@ class AgentTraceCliBenchmarkTest {
                 "h2h/06-clean-rename",
                 "h2h/07-clean-validation",
                 "h2h/10-formatting-only",
-                "h2h/11-complete-feature",
-                "h2h/12-half-feature"
+                "h2h/11-complete-feature"
         )) {
             CliResult res = runCli("main.." + branch, "json", "warning");
             assertThat(res.exitCode).as("Expected exit 0 for " + branch).isEqualTo(0);

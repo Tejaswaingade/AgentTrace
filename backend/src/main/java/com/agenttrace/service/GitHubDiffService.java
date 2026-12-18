@@ -4,12 +4,17 @@ import com.agenttrace.config.AgentTraceProperties;
 import com.agenttrace.core.parser.UnifiedDiffParser;
 import com.agenttrace.dto.DiffFileChunk;
 import com.agenttrace.entity.ChangeType;
+import com.agenttrace.security.GitHubIdentifierValidator;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -20,6 +25,8 @@ import java.util.List;
 @Service
 public class GitHubDiffService {
 
+    private static final int MAX_DIFF_BYTES = 5 * 1024 * 1024;
+
     private final AgentTraceProperties properties;
     private final OkHttpClient httpClient;
 
@@ -29,7 +36,7 @@ public class GitHubDiffService {
         this.httpClient = new OkHttpClient.Builder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .readTimeout(Duration.ofSeconds(15))
-                .followRedirects(true)
+                .followRedirects(false)
                 .build();
     }
 
@@ -50,6 +57,12 @@ public class GitHubDiffService {
      * @return Raw unified diff string, or empty string on failure
      */
     public String fetchPrDiff(String repositoryName, int pullRequestNumber, String githubToken) {
+        if (!GitHubIdentifierValidator.isValidRepositoryFullName(repositoryName) || pullRequestNumber <= 0) {
+            log.warn("Rejected unsafe PR diff fetch for repo='{}', PR #{}",
+                    GitHubIdentifierValidator.sanitizeLogValue(repositoryName), pullRequestNumber);
+            return "";
+        }
+
         String token = (githubToken != null && !githubToken.isBlank())
                 ? githubToken
                 : properties.getGithub().getToken();
@@ -68,7 +81,7 @@ public class GitHubDiffService {
 
                 try (Response response = httpClient.newCall(request).execute()) {
                     if (response.isSuccessful() && response.body() != null) {
-                        return response.body().string();
+                        return readBoundedString(response.body());
                     }
                     log.warn("GitHub API diff fetch returned HTTP {}: {}", response.code(), response.message());
                 }
@@ -88,7 +101,7 @@ public class GitHubDiffService {
 
             try (Response response = httpClient.newCall(request).execute()) {
                 if (response.isSuccessful() && response.body() != null) {
-                    return response.body().string();
+                    return readBoundedString(response.body());
                 }
                 log.warn("Public fallback diff fetch returned HTTP {}: {}", response.code(), response.message());
             }
@@ -97,6 +110,13 @@ public class GitHubDiffService {
         }
 
         return "";
+    }
+
+    private String readBoundedString(ResponseBody body) throws IOException {
+        try (InputStream is = body.byteStream()) {
+            byte[] buf = is.readNBytes(MAX_DIFF_BYTES);
+            return new String(buf, StandardCharsets.UTF_8);
+        }
     }
 
     private static final UnifiedDiffParser DIFF_PARSER = new UnifiedDiffParser();

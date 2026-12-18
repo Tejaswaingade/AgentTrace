@@ -104,4 +104,56 @@ class Tier1RuleEngineTest {
                 .hasSize(1)
                 .allMatch(f -> f.ruleId().equals("AT003") && f.severity() == RiskSeverity.CRITICAL);
     }
+
+    @Test
+    void detectsUnusedRequestParamInNewEndpointAndAllowsUsedInputs() {
+        String oldCtrl = """
+                import org.springframework.web.bind.annotation.*;
+                @RestController
+                public class InventoryController {
+                    @GetMapping("/health")
+                    public String health() { return "ok"; }
+                }
+                """;
+        String badCtrl = """
+                import org.springframework.web.bind.annotation.*;
+                @RestController
+                public class InventoryController {
+                    @GetMapping("/health")
+                    public String health() { return "ok"; }
+
+                    @GetMapping("/items/{warehouseId}")
+                    public String searchItems(@PathVariable String warehouseId,
+                                              @RequestParam String category) {
+                        return "all-items";
+                    }
+                }
+                """;
+        String cleanCtrl = """
+                import org.springframework.web.bind.annotation.*;
+                @RestController
+                public class InventoryController {
+                    @GetMapping("/health")
+                    public String health() { return "ok"; }
+
+                    @GetMapping("/items/{warehouseId}")
+                    public String searchItems(@PathVariable String warehouseId,
+                                              @RequestParam String category) {
+                        return "items:" + category;
+                    }
+                }
+                """;
+
+        Tier1AuditReport badReport = engine.evaluate("main", "head", List.of(
+                new DiffFileChunk("src/main/java/com/example/InventoryController.java", ChangeType.MODIFIED, oldCtrl, badCtrl)
+        ));
+        assertThat(badReport.findings())
+                .hasSize(1)
+                .allMatch(f -> f.ruleId().equals("AT002") && f.message().contains("category"));
+
+        Tier1AuditReport cleanReport = engine.evaluate("main", "head", List.of(
+                new DiffFileChunk("src/main/java/com/example/InventoryController.java", ChangeType.MODIFIED, oldCtrl, cleanCtrl)
+        ));
+        assertThat(cleanReport.findings()).isEmpty();
+    }
 }

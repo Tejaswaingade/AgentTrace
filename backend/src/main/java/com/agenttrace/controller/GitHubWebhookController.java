@@ -6,6 +6,7 @@ import com.agenttrace.dto.WebhookResponse;
 import com.agenttrace.entity.AuditRecord;
 import com.agenttrace.entity.AuditStatus;
 import com.agenttrace.repository.AuditRecordRepository;
+import com.agenttrace.security.GitHubIdentifierValidator;
 import com.agenttrace.security.GitHubWebhookSecurityService;
 import com.agenttrace.service.PrAuditOrchestrationService;
 import com.agenttrace.service.SuppressionService;
@@ -44,6 +45,7 @@ public class GitHubWebhookController {
     private static final String ISSUE_COMMENT_EVENT = "issue_comment";
     private static final String PR_REVIEW_COMMENT_EVENT = "pull_request_review_comment";
     private static final Set<String> SUPPORTED_ACTIONS = Set.of("opened", "synchronize", "reopened");
+    private static final int MAX_WEBHOOK_PAYLOAD_BYTES = 2 * 1024 * 1024;
     private static final Instant START_TIME = Instant.now();
 
     private final GitHubWebhookSecurityService securityService;
@@ -99,10 +101,15 @@ public class GitHubWebhookController {
             @RequestHeader(value = "X-GitHub-Event", required = false) String gitHubEvent,
             @RequestBody(required = false) byte[] payloadBytes) {
 
-        log.info("Received GitHub webhook event: {}", gitHubEvent);
+        log.info("Received GitHub webhook event: {}", GitHubIdentifierValidator.sanitizeLogValue(gitHubEvent));
 
         if (payloadBytes == null) {
             payloadBytes = new byte[0];
+        }
+        if (payloadBytes.length > MAX_WEBHOOK_PAYLOAD_BYTES) {
+            log.warn("Rejected oversized webhook payload: {} bytes", payloadBytes.length);
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                    .body(new EventIgnoredResponse(gitHubEvent, null, "Webhook payload exceeds 2 MiB limit"));
         }
 
         // 1. Validate signature
@@ -150,12 +157,19 @@ public class GitHubWebhookController {
                     "Ignored action '" + action + "'. Supported actions: " + SUPPORTED_ACTIONS));
         }
 
-        // 4. Extract PR metadata safely
+        // 4. Extract & validate PR metadata safely
         String repoName = (payload.repository() != null && payload.repository().fullName() != null)
-                ? payload.repository().fullName()
+                ? payload.repository().fullName().trim()
                 : (payload.repository() != null && payload.repository().name() != null
-                    ? payload.repository().name()
-                    : "unknown/repository");
+                    ? payload.repository().name().trim()
+                    : "");
+
+        if (!GitHubIdentifierValidator.isValidRepositoryFullName(repoName)) {
+            log.warn("Rejected webhook with invalid repository identifier: '{}'",
+                    GitHubIdentifierValidator.sanitizeLogValue(repoName));
+            return ResponseEntity.badRequest()
+                    .body(new EventIgnoredResponse(gitHubEvent, action, "Invalid repository full_name format"));
+        }
 
         Integer prNumber = (payload.number() != null)
                 ? payload.number()
@@ -240,9 +254,13 @@ public class GitHubWebhookController {
                 ? root.path("issue").path("number").asInt(0)
                 : root.path("pull_request").path("number").asInt(0);
 
-        String repoName = root.path("repository").path("full_name").asText("");
+        String repoName = root.path("repository").path("full_name").asText("").trim();
         if (repoName.isBlank()) {
-            repoName = root.path("repository").path("name").asText("unknown/repository");
+            repoName = root.path("repository").path("name").asText("").trim();
+        }
+        if (!GitHubIdentifierValidator.isValidRepositoryFullName(repoName)) {
+            return ResponseEntity.badRequest()
+                    .body(new EventIgnoredResponse(gitHubEvent, action, "Invalid repository full_name in comment payload."));
         }
 
         String commentBody = root.path("comment").path("body").asText("");

@@ -1,7 +1,7 @@
 # 🛡️ AgentTrace
 
 > **AI Pull-Request Blast Radius & Integrity Auditor**  
-> *Deterministic AST Verification meets Semantic Intent Validation for High-Velocity Engineering Teams.*
+> *Deterministic JavaParser AST verification meets optional LLM semantic intent validation.*
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen.svg)](https://spring.io/projects/spring-boot)
@@ -9,131 +9,85 @@
 [![Vite](https://img.shields.io/badge/Vite-5.4-purple.svg)](https://vitejs.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-blue.svg)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ---
 
-## ⚡ The Pitch: Solving the AI PR Review Crisis
+## 🎯 Why AgentTrace?
 
-Coding agents, Copilots, and LLMs have enabled engineers to produce 10x more code—but code review capacity has hit a ceiling. When automated assistants generate Pull Requests, they often introduce dangerous, silent regressions:
+Automated PRs and rapid refactors frequently introduce silent integrity regressions that style formatters miss:
 
-1. **Stripped Security Decorators:** Subtle deletion of `@Transactional`, `@PreAuthorize("hasRole('ADMIN')")`, or `@Secured`.
-2. **Silently Dropped Error Boundaries:** Deletion of defensive `Objects.requireNonNull()`, input boundaries, and exception guards.
-3. **Unrequested Scope Creep:** Modifying authentication configs, database connection pools, or security settings while claiming to fix an unrelated button or UI element.
-4. **Phantom APIs & Hallucinations:** Calling methods and packages that do not exist or violate architectural layering.
+1. **Dropped Security Annotations (`AT001`):** Stripping `@Transactional`, `@PreAuthorize`, `@Secured`, `@RolesAllowed`, `@Valid`, `@Validated`, or `@NotNull`.
+2. **Eroded Error Boundaries (`AT002`):** Removing `Objects.requireNonNull()`, `== null` guards, or adding empty `catch {}` blocks.
+3. **Unauthenticated Endpoints (`AT003`):** Adding a controller mapping without authorization where sibling endpoints require auth.
+4. **Weakened Security Config (`AT004`):** Introducing `.csrf().disable()` / `csrf.disable()` or `anyRequest().permitAll()` in `SecurityConfig`.
+5. **Sensitive Config Edits (`AT005`):** Modifying `application*.yml`/`properties` (`security.auth.enabled: false`, Hikari pool size) or `.agenttrace.yml` `protectedPaths`.
 
-Traditional CI linters (Checkstyle, Spotless) only check code style, while standard LLM bots leave spammy, unreliable conversational comments.
-
-**AgentTrace is a deterministic safety gate.** It runs a two-tier verification:
-* **Tier 1 (Deterministic AST Visitor):** Uses **JavaParser** to compile code diffs into Abstract Syntax Trees, detecting stripped annotations, dropped null checks, and generating a 3-column blast-radius dependency graph (`[Class] ➔ [Methods] ➔ [Endpoints]`).
-* **Tier 2 (Semantic Intent Gate):** Cross-references the PR title and ticket description against the AST structural changes using **Google Gemini 1.5 Flash** or **Groq Llama 3.3 70B** to detect hidden scope creep and assign an **Intent Match Score (0–100%)**.
+**Supported Languages:** Tier-1 AST analysis targets **Java (up to Java 21)** via JavaParser `3.26.2` and **Spring configuration files** (`application*.yml`, `.yaml`, `.properties`), plus arbitrary repo glob matching via `protectedPaths` in `.agenttrace.yml`.
 
 ---
 
-## 📐 System Architecture
+## ⚡ 2-Minute CLI Quickstart (No Docker, No DB, No API Key)
 
-```text
-                     +----------------------------------------+
-                     |         GitHub Pull Request            |
-                     |  (Opened, Synchronized, Reopened)      |
-                     +-------------------+--------------------+
-                                         |
-                                         | HMAC-SHA256 Webhook
-                                         v
-   +-----------------------------------------------------------------------+
-   |                     AGENTTRACE BACKEND (Port 8080)                    |
-   |                                                                       |
-   |   +---------------------------------------------------------------+   |
-   |   | 1. GitHubWebhookSecurityService                               |   |
-   |   |    Validates X-Hub-Signature-256 against Secret Key           |   |
-   |   +-------------------------------+-------------------------------+   |
-   |                                   | (202 Accepted)                    |
-   |                                   v                                   |
-   |   +---------------------------------------------------------------+   |
-   |   | 2. PrAuditOrchestrationService (Async Worker)                 |   |
-   |   |    - Fetches Unified Git Diff from GitHub REST API            |   |
-   |   +-------------------------------+-------------------------------+   |
-   |                                   |                                   |
-   |                 +-----------------+-----------------+                 |
-   |                 |                                   |                 |
-   |                 v                                   v                 |
-   |   +---------------------------+       +---------------------------+   |
-   |   | JavaAstAnalysisService    |       | AiAuditService            |   |
-   |   | (JavaParser 3.26 AST)     |       | (Gemini Flash / Groq)     |   |
-   |   | - Class Modification Graph|       | - Intent Match Score %    |   |
-   |   | - Stripped Annotations    |       | - Scope Creep Detection   |   |
-   |   | - Dropped Null Checks     |       | - Actionable Guidance     |   |
-   |   +-------------+-------------+       +-------------+-------------+   |
-   |                 |                                   |                 |
-   |                 +-----------------+-----------------+                 |
-   |                                   v                                   |
-   |   +---------------------------------------------------------------+   |
-   |   | 3. PostgreSQL 16+ Database Persistence                        |   |
-   |   |    - audit_records                                            |   |
-   |   |    - class_modification_records                               |   |
-   |   |    - audit_risk_findings                                      |   |
-   |   +-------------------------------+-------------------------------+   |
-   |                                   |                                   |
-   |                                   v (Automated Comment)               |
-   |   +---------------------------------------------------------------+   |
-   |   | 4. GitHubPrCommentService: Posts Audit Markdown Badge to PR   |   |
-   |   +---------------------------------------------------------------+   |
-   +-----------------------------------------------------------------------+
-                                       |
-                                       | REST API (/api/audits)
-                                       v
-   +-----------------------------------------------------------------------+
-   |                  AGENTTRACE DASHBOARD (React + Vite)                  |
-   |                                                                       |
-   |  - 3D Holographic Integrity Shield Orb (Live compliance telemetry)    |
-   |  - Interactive AST Blast Radius Node Graph (XYFlow)                   |
-   |  - Side-by-Side Diff Inspector (Monaco Editor)                        |
-   |  - Flagged Risk & Regression Register (Accordion with Guidance)       |
-   |  - Webhook Simulation Cockpit (Instant test without ngrok)            |
-   +-----------------------------------------------------------------------+
-```
+**Prerequisites:** Java 21, Maven 3.9+, and Git.
 
----
-
-## 🚀 Quick Start with Docker Compose (1 Command)
-
-### Prerequisites
-* [Docker Desktop](https://www.docker.com/products/docker-desktop/) (v24+) with Docker Compose enabled.
-* A free [Google Gemini API Key](https://aistudio.google.com/) (optional for local mock preview mode).
-
-### Step 1: Clone and Configure Environment
 ```bash
 git clone https://github.com/Tejaswaingade/AgentTrace.git
 cd AgentTrace
 
-# Copy sample configuration
-cp .env.example .env
+# 1. Build the standalone Tier-1 CLI (~20s)
+mvn -pl cli -am package -DskipTests -q
+
+# 2. Check any local git diff range (Linux / macOS)
+./cli/bin/agenttrace check main..HEAD --repo /path/to/your/java-repo
+
+# Windows PowerShell:
+.\cli\bin\agenttrace.cmd check main..HEAD --repo C:\path\to\your\java-repo
 ```
-*(Optionally edit `.env` to supply your `GEMINI_API_KEY` and `GITHUB_TOKEN`).*
 
-### Step 2: Launch All Services
-```bash
-docker compose up --build
+Supports `--format text|json|sarif|markdown`, `--fail-on critical|warning|info|none`, `--config <path>`, and `--out <file>`. See **[`docs/QUICKSTART.md`](./docs/QUICKSTART.md)** for the 5-line **GitHub Action** workflow (`action.yml`) and SARIF upload setup.
+
+### Configure via `.agenttrace.yml` & One-Command Suppression
+
+Copy [`.agenttrace.yml.example`](./.agenttrace.yml.example) to `.agenttrace.yml` at your repo root to customize `rules` (`enabled`, `severity`), `protectedAnnotations`, `protectedPaths`, `ignorePaths`, `failOn`, and `maxFindingsShown` (validated against [`docs/agenttrace.schema.json`](./docs/agenttrace.schema.json)).
+
+On a Pull Request, maintainers with **write** or **admin** access (verified via GitHub's collaborator API) can accept an intentional change or false alarm in one comment:
+
+```text
+/agenttrace accept AT001 reason: Transaction moved to parent orchestrator service
 ```
 
-The stack initializes three containers:
-* 🗄️ **`postgres`**: PostgreSQL 16 on `localhost:5432` with automated schema updates.
-* ☕ **`backend`**: Spring Boot 3.3.5 (Java 21) REST API on `http://localhost:8080`.
-* ⚛️ **`frontend`**: Nginx-served React 18 SPA on `http://localhost:3000`.
-
-Open your browser to:  
-👉 **[http://localhost:3000](http://localhost:3000)**
+Accepted findings no longer fail checks, remain visible on PR comments, and are tracked in the **Accepted Risks** dashboard tab.
 
 ---
 
-## 💻 Local Development (Without Docker)
+## 🚀 Full Server & Dashboard with Docker Compose
+
+### Prerequisites
+* [Docker Desktop](https://www.docker.com/products/docker-desktop/) (v24+) with Docker Compose enabled.
+* Optional: Gemini (`GEMINI_API_KEY`) or Groq (`GROQ_API_KEY`) API keys for Tier-2 LLM semantic intent scoring, and `GITHUB_TOKEN` for live PR diff fetching and PR comment posting (leave blank to run Tier-1 + offline heuristic mode with zero API calls).
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Services started:
+* **`postgres`**: PostgreSQL 16 on `localhost:5432`
+* **`backend`**: Spring Boot 3.3.5 REST API on `http://localhost:8080`
+* **`frontend`**: Nginx-served React 18 SPA on `http://localhost:3000`
+
+---
+
+## 💻 Local Server Development (Without Docker)
+
+**Prerequisites:** Java 21, Maven 3.9+, PostgreSQL 16+, Node 20+.
 
 ### Run Backend
+From the **repository root** (use `-pl backend -am` so sibling module `agenttrace-core` compiles automatically):
 ```bash
-cd backend
-mvn spring-boot:run
+mvn -pl backend -am spring-boot:run
 ```
-*(Runs on `http://localhost:8080` with automated database seeding).*
+*(Ensure PostgreSQL is running on `localhost:5432/agenttrace` matching `DATABASE_PASSWORD` in `.env` or environment variables. Set `DEMO_MODE_ENABLED=true` only if you want sample demo seeding.)*
 
 ### Run Frontend
 ```bash
@@ -141,95 +95,37 @@ cd frontend
 npm install
 npm run dev
 ```
-*(Vite development server runs on `http://localhost:5173` with reverse proxy to `:8080`).*
+*(Vite dev server runs on `http://localhost:5173` and proxies `/api` to `http://localhost:8080`.)*
 
 ---
 
-## 🧪 Local E2E Simulation Runner (CLI)
+## 🧪 Local Webhook E2E Simulation Scripts
 
-AgentTrace includes standalone test scripts to verify the complete ingestion and scoring pipeline without needing live GitHub PRs.
+Verify the HMAC webhook pipeline against a running backend without a live GitHub repo:
 
-### On Linux / macOS (Bash)
 ```bash
+# Linux / macOS
 chmod +x scripts/simulate-pr-webhook.sh
-
-# Run Security Regression test (strips @Transactional and deletes null check)
-./scripts/simulate-pr-webhook.sh violation
-
-# Run Clean Approved PR test
-./scripts/simulate-pr-webhook.sh clean
-
-# Run Scope Creep test
-./scripts/simulate-pr-webhook.sh creep
+./scripts/simulate-pr-webhook.sh violation   # clean | creep | violation
 ```
-
-### On Windows (PowerShell)
 ```powershell
-# Run Security Regression test
-.\scripts\simulate-pr-webhook.ps1 -Preset violation
-
-# Run Clean PR test
-.\scripts\simulate-pr-webhook.ps1 -Preset clean
-
-# Run Scope Creep test
-.\scripts\simulate-pr-webhook.ps1 -Preset creep
+# Windows PowerShell
+.\scripts\simulate-pr-webhook.ps1 -Preset violation   # clean | creep | violation
 ```
-
-These scripts compute the exact GitHub HMAC-SHA256 signature, POST the payload, verify `HTTP 202 Accepted`, and query the resulting database record.
 
 ---
 
-## 🔗 Live GitHub Webhook Setup Guide
+## 🔗 Live GitHub Webhook Setup
 
-For a dedicated end-to-end tutorial with step-by-step screenshots and auto-commenting PR workflows, see **[`docs/LIVE_GITHUB_SETUP.md`](./docs/LIVE_GITHUB_SETUP.md)**. You can also click the **"Webhook Setup"** button in the dashboard navigation bar for one-click copyable credentials and live gateway probing!
-
-To audit real pull requests on any public or private GitHub repository:
-
-### Option A: Using Smee.io (Recommended for Local Dev)
-1. Navigate to **[smee.io](https://smee.io/)** and click **"Start a new channel"**.
-2. Copy your Smee Channel URL (e.g., `https://smee.io/abc123xyz`).
-3. Install and run the Smee client locally:
-   ```bash
-   npm install --global smee-client
-   smee --url https://smee.io/abc123xyz --target http://localhost:8080/api/webhooks/github
-   ```
-4. In your GitHub repository:
-   * Go to **Settings ➔ Webhooks ➔ Add webhook**.
-   * **Payload URL:** Paste your Smee URL (`https://smee.io/abc123xyz`).
-   * **Content type:** Select `application/json`.
-   * **Secret:** Enter `agenttrace-development-secret` (or value of `GITHUB_WEBHOOK_SECRET`).
-   * **Which events?** Choose **"Let me select individual events"** and check **"Pull requests"**.
-   * Click **Add webhook**.
-
-### Option B: Using ngrok
-```bash
-ngrok http 8080
-```
-Use `https://<your-ngrok-subdomain>.ngrok-free.app/api/webhooks/github` as your Payload URL in GitHub settings.
+See **[`docs/LIVE_GITHUB_SETUP.md`](./docs/LIVE_GITHUB_SETUP.md)** for full instructions using Smee.io (`npx smee-client --url https://smee.io/<channel> --target http://localhost:8080/api/webhooks/github`) or ngrok. Select **Pull requests** plus **Issue comments** / **Pull request review comments** if using `/agenttrace accept`.
 
 ---
 
-## ☁️ Free-Tier Cloud Deployment Guide
+## ☁️ Free-Tier Cloud Deployment
 
-AgentTrace is architected for zero-cost deployment across free-tier providers:
-
-### 1. Database (Neon or Supabase)
-* Create a free serverless PostgreSQL database at **[Neon.tech](https://neon.tech/)** or **[Supabase](https://supabase.com/)**.
-* Copy the JDBC connection string:  
-  `jdbc:postgresql://<host>:5432/<dbname>?sslmode=require`
-
-### 2. Backend Web Service (Render)
-* Fork this repository to your GitHub account.
-* Log into **[Render](https://render.com/)** and click **New ➔ Blueprint**.
-* Select your forked repository. Render reads [`render.yaml`](./render.yaml) automatically:
-  * Deploys `backend/Dockerfile` as a free web service.
-  * Prompts for `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, and `GEMINI_API_KEY`.
-
-### 3. Frontend Dashboard (Vercel)
-* Log into **[Vercel](https://vercel.com/)** and click **Add New ➔ Project**.
-* Select the `frontend` folder as the Root Directory.
-* Framework Preset: **Vite**.
-* Vercel applies [`frontend/vercel.json`](./frontend/vercel.json) to handle SPA routing rewrites and reverse-proxy `/api/*` requests to your Render backend.
+1. **PostgreSQL (Neon / Supabase):** Create a database and capture the JDBC string `jdbc:postgresql://<host>:5432/<dbname>?sslmode=require`.
+2. **Backend (Render):** Deploy via [`render.yaml`](./render.yaml) (`SPRING_PROFILES_ACTIVE=prod`). Configure `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, a strong `GITHUB_WEBHOOK_SECRET`, optional `AGENTTRACE_API_KEY`, `CORS_ALLOWED_ORIGINS`, `DASHBOARD_URL`, and optional `GITHUB_TOKEN`/`GEMINI_API_KEY`/`GROQ_API_KEY`.
+3. **Frontend (Vercel):** Deploy `frontend/` with Vite preset. Update `destination` in [`frontend/vercel.json`](./frontend/vercel.json) to point to your Render backend URL.
 
 ---
 
@@ -237,35 +133,44 @@ AgentTrace is architected for zero-cost deployment across free-tier providers:
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/webhooks/github` | Ingests GitHub PR events with HMAC-SHA256 signature verification. Responds `202 Accepted`. |
-| `GET` | `/api/webhooks/github/ping` | Webhook gateway health & diagnostics probe (uptime, repo count, audits count, HMAC readiness). |
-| `OPTIONS` | `/api/webhooks/github` | Pre-flight CORS handler (responds `200 OK`). |
-| `GET` | `/api/audits` | Retrieves paginated PR audit summaries (`?page=0&size=20`). |
-| `GET` | `/api/audits/{id}` | Deep dive for a single PR audit with AST class modifications and flagged risk findings. |
-| `GET` | `/api/audits/repo?name={repo}` | Filters audit records for a specific repository. |
-| `POST` | `/api/audits/seed` | Resets and seeds demo PR telemetry into PostgreSQL. |
-| `POST` | `/api/audits/simulate` | Evaluates a custom PR simulation diff directly and stores findings. |
+| `POST` | `/api/webhooks/github` | Ingests HMAC-SHA256 verified `pull_request` (`202`), `issue_comment` / `pull_request_review_comment` (`/agenttrace accept`: `200`/`403`), and ignored events (`200`). |
+| `GET` | `/api/webhooks/github/ping` | Gateway health, uptime, repo/audit counts, and HMAC readiness probe. |
+| `OPTIONS` | `/api/webhooks/github` | CORS pre-flight handler (`200 OK`). |
+| `GET` | `/api/audits` | Paginated PR audit summaries (`?page=0&size=20`, max `100`). |
+| `GET` | `/api/audits/{id}` | Detailed PR audit with `classModifications` and `riskFindings`. |
+| `GET` | `/api/audits/repo?name={repo}` | Audit records filtered by repository name. |
+| `GET` | `/api/approvals` | Accepted risk approvals (`?repo=` optional filter). |
+| `POST` | `/api/audits/seed` | Resets/seeds demo audits (returns `403` unless `DEMO_MODE_ENABLED=true`; blocked in `prod` without `AGENTTRACE_API_KEY`). |
+| `POST` | `/api/audits/simulate` | Keyword-based demo simulation endpoint (returns `403` unless `DEMO_MODE_ENABLED=true`). |
+
+*(When `AGENTTRACE_API_KEY` is configured, send `X-API-Key` or `Authorization: Bearer <key>` on `/api/audits/**` and `/api/approvals/**`.)*
 
 ---
 
-## 🛡️ AST Integrity Rules & Detection Engine
+## 📐 System Architecture
 
-AgentTrace's AST visitor evaluates code diffs against strict engineering invariants:
-
-* 🚨 **CRITICAL - Dropped Security Boundaries:** Removing `@Transactional`, `@PreAuthorize`, `@RolesAllowed`, or `@Secured` without explicit ticket approval.
-* ⚠️ **WARNING - Defensive Invariant Erosion:** Deletion of `Objects.requireNonNull()`, parameter validation guards, or empty-collection checks.
-* 🚨 **CRITICAL - Unrequested Scope Creep:** Modifying critical infrastructure (`SecurityConfig`, `application.yml`, Dockerfiles) in a PR whose title or description does not mention infrastructure changes.
-* ⚠️ **WARNING - Phantom APIs:** Invoking method signatures or classes missing from the project classpath.
+```text
+GitHub PR / Comment Webhook (HMAC-SHA256)
+  │
+  ▼
+GitHubWebhookController -> PrAuditOrchestrationService (Async) / SuppressionService
+  ├── JavaAstAnalysisService (Tier1RuleEngine: JavaParser 3.26.2 AST AT001-AT005)
+  ├── AiAuditService (Optional Gemini 1.5 Flash / Groq Llama 3.3 70B + Prompt Guard)
+  ├── PostgreSQL Persistence (audit_records, class_modification_records, audit_risk_findings)
+  └── GitHubPrCommentService + AuditReportFormatter (<25-line PR comment + collapsed details)
+        │
+        ▼
+React 18 + Vite Dashboard (:5173 / :3000)
+  - PR Audits Table & Deep-Dive Trace (?auditId=...)
+  - 3D Holographic Integrity Shield, XYFlow Blast Radius Graph, Monaco Diff View
+  - Risk Register & Accepted Risks Audit Log
+```
 
 ---
 
-## 🤝 Contributing
+## 📊 Benchmarks & Head-to-Head Scorecard
 
-Contributions and feedback are welcome! Please open an issue or pull request on:  
-👉 **[https://github.com/Tejaswaingade/AgentTrace](https://github.com/Tejaswaingade/AgentTrace)**
+- **Accuracy & Latency Evaluation:** [`benchmark/RESULTS.md`](./benchmark/RESULTS.md)
+- **Head-to-Head Tool Scorecard (12 PR Scenarios):** [`benchmark/h2h/SCORECARD.md`](./benchmark/h2h/SCORECARD.md)
+- **Audit Reports (`/docs`):** [`CHECK_FLOW.md`](./docs/CHECK_FLOW.md) • [`CHECK_SECURITY.md`](./docs/CHECK_SECURITY.md) • [`CHECK_UX.md`](./docs/CHECK_UX.md)
 
----
-
-## 📄 License
-
-Licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.

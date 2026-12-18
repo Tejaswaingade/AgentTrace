@@ -15,7 +15,17 @@ public class AgentTraceProperties {
     private Github github = new Github();
     private Gemini gemini = new Gemini();
     private Ai ai = new Ai();
+    private Security security = new Security();
     private String dashboardUrl = "http://localhost:5173";
+
+    @Getter
+    @Setter
+    public static class Security {
+        /**
+         * Optional API key protecting /api/audits/** and /api/approvals/** endpoints.
+         */
+        private String apiKey = "";
+    }
 
     @Getter
     @Setter

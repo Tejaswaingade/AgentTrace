@@ -42,13 +42,12 @@ public class JavaAstAnalysisService {
         Tier1AuditReport report = RULE_ENGINE.evaluate("base", "head", coreChunks);
 
         List<ClassModificationRecord> modifications = new ArrayList<>();
-        int totalFlaggedRisks = 0;
 
         for (ClassModification mod : report.modifications()) {
             ClassModificationRecord record = toEntityRecord(mod, auditRecord);
             modifications.add(record);
-            totalFlaggedRisks += record.getDroppedAnnotations().size() + record.getDroppedNullChecksCount();
         }
+        int totalFlaggedRisks = report.findings() != null ? report.findings().size() : 0;
 
         String summary = String.format(
                 "Analyzed %d Java files. Flagged %d risk(s) across method signatures, dropped annotations, and defensive checks.",
@@ -58,6 +57,7 @@ public class JavaAstAnalysisService {
                 .modifications(modifications)
                 .totalFlaggedRisks(totalFlaggedRisks)
                 .summary(summary)
+                .deterministicFindings(report.findings() != null ? report.findings() : Collections.emptyList())
                 .build();
     }
 
